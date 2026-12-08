@@ -294,8 +294,10 @@ var PLANS = [{
 }];
 
 /* ---------- Stan ---------- */
-var RKEY = "plany-treningowe-v4", DKEY = "plany-treningowe-demo", DEMO = false;
-try { DEMO = localStorage.getItem("fitness-mode") === "demo"; } catch (e) {}
+/* Dane startowe: gdy SEED_DEMO jest true, pusta aplikacja otwiera się z gotowymi danymi z dwóch tygodni (do testów). Do prawdziwego użytku ustaw false i podbij RKEY. */
+var SEED_DEMO = true;
+var RKEY = "plany-treningowe-v5", DKEY = "plany-treningowe-demo", DEMO = false, NOSEED = false;
+try { DEMO = localStorage.getItem("fitness-mode") === "demo"; NOSEED = localStorage.getItem("fitness-noseed") === "1"; } catch (e) {}
 var KEY = DEMO ? DKEY : RKEY;
 try { localStorage.removeItem("plany-treningowe-v1"); localStorage.removeItem("plany-treningowe-v2"); localStorage.removeItem("plany-treningowe-v3"); } catch (e) {}
 /* Wbudowany plan trafia do zapisanych planów (raz), dzięki czemu można go edytować i usunąć jak własny. */
@@ -524,7 +526,7 @@ function viewStats() {
 function goalForm() {
   var g = G();
   return '<h1>Twoje cele</h1>' + numFld("f-gw", "Treningów w tygodniu", g.w, 1, 7, 1) + numFld("f-gp", "Cel progresji ciężarów, w %", g.p, 5, 100, 5) + numFld("f-bw", "Waga ciała, kg (do szacowania kalorii)", g.bw, 30, 200, 1) +
-    '<button type="button" class="link" style="margin:-4px auto 8px" data-act="profedit">Zmień wzrost, wagę i płeć</button><button type="button" class="link" style="margin:-4px auto 8px" data-act="sfxtoggle">Dźwięk i wibracja nagród: ' + (st.sfx === false ? 'wył.' : 'wł.') + '</button><button type="button" class="link" style="margin:-4px auto 8px" data-act="' + (DEMO ? 'demooff' : 'demoon') + '">' + (DEMO ? 'Wyjdź z trybu demo' : 'Tryb demo: dane z 2 tygodni') + '</button><p class="err" id="err"></p><button type="button" class="primary" data-act="goalsave">Zapisz</button><button type="button" class="link" data-act="sheetclose">Anuluj</button>';
+    '<button type="button" class="link" style="margin:-4px auto 8px" data-act="profedit">Zmień wzrost, wagę i płeć</button><button type="button" class="link" style="margin:-4px auto 8px" data-act="sfxtoggle">Dźwięk i wibracja nagród: ' + (st.sfx === false ? 'wył.' : 'wł.') + '</button><button type="button" class="link" style="margin:-4px auto 8px" data-act="' + (DEMO ? 'demooff' : 'demoon') + '">' + (DEMO ? 'Wyjdź z trybu demo' : 'Tryb demo: dane z 2 tygodni') + '</button>' + (st.demo && !DEMO ? '<button type="button" class="link warn" style="margin:-4px auto 8px" data-act="seedclear">Usuń dane przykładowe i zacznij od zera</button>' : '') + '<p class="err" id="err"></p><button type="button" class="primary" data-act="goalsave">Zapisz</button><button type="button" class="link" data-act="sheetclose">Anuluj</button>';
 }
 
 /* Usuwanie własnych planów, dni i ćwiczeń razem z zapisanymi wynikami. */
@@ -937,16 +939,24 @@ function fillDemo() {
   var ka = dk(p, getDay(p, "a")); st.wkPct[ka] = 100; st.wkDone[ka] = true;
   st.ach = {}; st.demo = true; save();
 }
+function hasData() {
+  var any = false;
+  [st.runs, st.hist, st.body].forEach(function (o) { if (o && Object.keys(o).length) any = true; });
+  Object.keys(st.session || {}).forEach(function (k) { var d = st.session[k]; Object.keys(d || {}).forEach(function (i) { if (d[i] && d[i].sets && d[i].sets.length) any = true; }); });
+  return any;
+}
+function wantSeed() { return (DEMO || (SEED_DEMO && !NOSEED)) && !st.demo && !hasData(); }
 function afterSplash(fn) { (function w() { if (document.getElementById("splash") || !$sheet.hidden) setTimeout(w, 400); else setTimeout(fn, 600); })(); }
 function setMode(demo) {
   try { if (demo) { localStorage.setItem("fitness-mode", "demo"); localStorage.removeItem(DKEY); } else localStorage.removeItem("fitness-mode"); } catch (e) {}
   DEMO = demo; KEY = demo ? DKEY : RKEY;
   if (achOn) closeAch(true); ACHQ.length = 0; endRest(); draft = null;
   st = loadSt();
-  if (DEMO && !st.demo) { try { fillDemo(); } catch (e) {} }
+  var filled = false;
+  if (wantSeed()) { try { fillDemo(); filled = true; } catch (e) {} }
   else if (!st.ach) { st.ach = {}; try { checkAch(true); } catch (e) {} save(); }
   applyTheme(); location.hash = ""; render();
-  if (DEMO) setTimeout(function () { try { checkAch(); } catch (e) {} }, 700);
+  if (filled) setTimeout(function () { try { checkAch(); } catch (e) {} }, 700);
 }
 function demoBar() {
   return DEMO ? '<div class="note" style="margin:0 0 12px">Tryb demo: przykładowe dane z dwóch tygodni. Twoje prawdziwe dane są nietknięte. <button type="button" class="link" style="display:inline;margin:0;min-height:0;padding:0" data-act="demooff">Wyjdź z demo</button></div>' : "";
@@ -1312,6 +1322,11 @@ function formAct(a, t) {
   if (a === "achall") { closeAch(true); return true; }
   if (a === "achplay") { var ai = (st.ach || {})[t.getAttribute("data-id")]; if (ai) queueAch([{ id: t.getAttribute("data-id"), n: ai.n, t: ai.t, ds: ai.ds }]); return true; }
   if (a === "achdemo") { queueAch([1, 2, 3, 4, 5, 6].map(function (q) { return { id: "demo" + q, n: "Podgląd: " + TIERS[q].n, t: q, ds: "To tylko podgląd animacji, nic się nie zapisuje." }; })); return true; }
+  if (a === "seedclear") { t.setAttribute("data-act", "seedclear2"); t.textContent = "Kliknij jeszcze raz, żeby usunąć dane"; return true; }
+  if (a === "seedclear2") {
+    try { localStorage.setItem("fitness-noseed", "1"); localStorage.removeItem(KEY); } catch (e) {}
+    NOSEED = true; ACHQ.length = 0; if (achOn) closeAch(true); draft = null; st = loadSt(); applyTheme(); closeSheet(); location.hash = ""; render(); openSheet(profForm(true)); return true;
+  }
   if (a === "demoon") { closeSheet(); setMode(true); return true; }
   if (a === "demooff") { closeSheet(); setMode(false); return true; }
   if (a === "sfxtoggle") { st.sfx = st.sfx === false ? true : false; save(); t.textContent = "Dźwięk i wibracja nagród: " + (st.sfx === false ? "wył." : "wł."); return true; }
@@ -1432,7 +1447,8 @@ document.addEventListener("click", function (e) {
   else if (a === "rm") { adjustRest(-15); }
 });
 
-if (DEMO && !st.demo) { try { fillDemo(); } catch (e) {} }
+var FILLED = false;
+if (wantSeed()) { try { fillDemo(); FILLED = true; } catch (e) {} }
 try { if (!st.ach) { st.ach = {}; checkAch(true); save(); } } catch (e) {}
 render();
 
@@ -1476,7 +1492,7 @@ function firstRun() {
 }
 splash();
 setTimeout(function () { if (!document.getElementById('splash')) firstRun(); }, 50);
-if (DEMO) afterSplash(function () { try { checkAch(); } catch (e) {} });
+if (st.demo && !Object.keys(st.ach || {}).length) afterSplash(function () { try { checkAch(); } catch (e) {} });
 </script>
 <script>
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
