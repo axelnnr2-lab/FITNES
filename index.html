@@ -231,6 +231,22 @@ button.atile:active{transform:scale(.99)}
 .aw svg{width:100%;height:100%;display:block;overflow:visible}
 </style>
 
+<style>
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:196px;padding:16px 10px 14px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);text-align:center}
+.tile:active{transform:scale(.99)}
+.tile b{font-size:16px;line-height:1.2}
+.tile small{color:var(--muted);font-size:13px;line-height:1.3;text-wrap:balance}
+.tiles .tile:last-child:nth-child(odd){grid-column:1/-1;min-height:170px}
+.rg{position:relative;width:96px;height:96px;flex:none}
+.rg svg{width:100%;height:100%;display:block;transform:rotate(-90deg)}
+.rg circle{fill:none;stroke-width:10}
+.rg .tk{stroke:var(--line)}
+.rg .ar{stroke:var(--accent);stroke-linecap:round}
+.rg.ok .ar{stroke:var(--ok)}
+.rg span{position:absolute;inset:0;display:grid;place-items:center;font:800 24px/1 var(--display);font-variant-numeric:tabular-nums}
+</style>
+
 <main id="view" aria-live="polite"></main>
 
 <div id="rest" class="rest" role="dialog" aria-modal="true" aria-label="Przerwa między seriami" hidden>
@@ -595,9 +611,6 @@ function frow(label, big, pct, sub, cls) {
   return '<div><div class="gh"><span>' + label + '</span><b' + (cls ? ' class="' + cls + '"' : '') + '>' + big + '</b></div>' +
     (pct == null ? '' : '<div class="gtrack"><div class="gfill' + (pct >= 100 ? ' ok' : '') + '" style="width:' + fpct(pct) + '%"></div></div>') + '<p>' + sub + '</p></div>';
 }
-function fcard(f, rows, extra) {
-  return '<div class="sh"><h2>' + FOCI[f].name + '</h2><button type="button" class="ghost" style="min-height:40px" data-act="fgedit" data-f="' + f + '">Ustaw</button></div><div class="gcard">' + rows + (extra || '') + '</div>';
-}
 function strengthRows(p) {
   var rows = "", g = fgs().s || {}, any = false;
   p.days.forEach(function (d) { if (focusOf(p, d) !== "s") return; var k = dk(p, d);
@@ -651,17 +664,6 @@ function cardioRows(p) {
   var g = fgs().c || {}, w = focusWork(p, "c"), bw = G().bw, tk = g.kcal || Math.round(150 * 5 * bw / 60 / 10) * 10, tm = g.min || 150;
   return frow('Spalone w cardio', Math.round(w.kcal) + ' z ' + tk + ' kcal', tk ? w.kcal / tk * 100 : 0, w.kcal >= tk ? 'cel tygodnia osiągnięty' : 'brakuje ' + Math.max(0, Math.round(tk - w.kcal)) + ' kcal w tym tygodniu') +
     frow('Minuty ruchu', Math.round(w.min) + ' z ' + tm + ' min', tm ? w.min / tm * 100 : 0, 'WHO: 150–300 min umiarkowanego albo 75–150 min intensywnego ruchu tygodniowo');
-}
-function viewFocus() {
-  var p = activePlan(); if (!p) return "";
-  var has = {}; p.days.forEach(function (d) { has[focusOf(p, d)] = 1; });
-  var html = "";
-  if (has.s) html += fcard("s", strengthRows(p));
-  if (has.h) html += fcard("h", bodyRows());
-  if (has.w) html += fcard("w", endRows(p));
-  if (has.c) html += fcard("c", cardioRows(p));
-  if (!html) html = '<div class="sh"><h2>Cele dni</h2></div><div class="empty">Wybierz cel dnia (siła, hipertrofia, wytrzymałość, cardio) przy edycji dnia, a pojawią się tu dopasowane cele.</div>';
-  return html;
 }
 function fgForm(f) {
   var p = activePlan(), g = fgs()[f] || {}, h = '<h1>' + FOCI[f].name + ': cele</h1>', ids = "";
@@ -785,7 +787,7 @@ function fanfare() {
       var o = actx.createOscillator(), gn = actx.createGain(), t0 = actx.currentTime + i * 0.12; o.type = "triangle"; o.frequency.value = f; o.connect(gn); gn.connect(actx.destination);
       gn.gain.setValueAtTime(0.0001, t0); gn.gain.exponentialRampToValueAtTime(0.2, t0 + 0.02); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.35); o.start(t0); o.stop(t0 + 0.4);
     }); } catch (e) {}
-    try { if (navigator.vibrate) navigator.vibrate([80, 50, 80]); } catch (e) {}
+    try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate([80, 50, 80]); } catch (e) {}
   }
 }
 function queueAch(items) { items.forEach(function (x) { ACHQ.push(x); }); showAch(); }
@@ -871,7 +873,7 @@ function checkAch(silent) {
   st.ach = st.ach || {};
   var fresh = [];
   achDefs().forEach(function (a) { if (a.ok && !st.ach[a.id]) { st.ach[a.id] = { d: ymd(new Date()), n: a.n, t: a.t, ds: a.ds }; fresh.push(a); } });
-  if (fresh.length) { save(); if (!silent) { fresh.sort(function (x, y) { return x.t - y.t; }); queueAch(fresh); } }
+  if (fresh.length) { save(); if (!silent) { fresh.sort(function (x, y) { return x.t - y.t; }); queueAch(fresh); if (/^#?(osiagniecia)?$/.test(location.hash)) render(); } }
   return fresh.length;
 }
 function afterAch() { setTimeout(function () { try { checkAch(); } catch (e) {} }, 450); }
@@ -883,10 +885,6 @@ function prTrack(p, d, k) {
     if (st.pb[id] != null && top > st.pb[id]) st.pr = (st.pr || 0) + 1;
     if (st.pb[id] == null || top > st.pb[id]) st.pb[id] = top;
   });
-}
-function achCard() {
-  var got = Object.keys(st.ach || {}).length;
-  return '<button class="card" data-go="osiagniecia"><div class="main"><div class="t">Osiągnięcia</div><div class="s">' + (got ? 'zdobyte: ' + got : 'medale i puchary za Twoje cele') + '</div></div>' + ICON_CHEV + '</button>';
 }
 function viewAch() {
   var have = st.ach || {}, list = [], seen = {};
@@ -961,13 +959,84 @@ function setMode(demo) {
 function demoBar() {
   return DEMO ? '<div class="note" style="margin:0 0 12px">Tryb demo: przykładowe dane z dwóch tygodni. Twoje prawdziwe dane są nietknięte. <button type="button" class="link" style="display:inline;margin:0;min-height:0;padding:0" data-act="demooff">Wyjdź z demo</button></div>' : "";
 }
+/* ---------- Ekran główny: kafelki z kółkiem postępu ---------- */
+var RC = 263.89;
+function ringHtml(pct) {
+  var has = pct != null && isFinite(pct), v = has ? Math.max(0, Math.min(100, pct)) : 0;
+  return '<div class="rg' + (has && v >= 100 ? ' ok' : '') + '"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="tk" cx="50" cy="50" r="42"/><circle class="ar" cx="50" cy="50" r="42" stroke-dasharray="' + RC + '" stroke-dashoffset="' + (RC * (1 - v / 100)).toFixed(2) + '"' + (v <= 0 ? ' stroke-opacity="0"' : '') + '/></svg><span>' + (has ? Math.round(v) + '%' : '—') + '</span></div>';
+}
+function tileHtml(go, label, pct, sub) {
+  return '<button type="button" class="tile" data-go="' + go + '" aria-label="' + esc(label) + (pct != null && isFinite(pct) ? ': ' + Math.round(Math.max(0, Math.min(100, pct))) + '%' : '') + '">' + ringHtml(pct) + '<b>' + esc(label) + '</b><small>' + sub + '</small></button>';
+}
+function animRings() {
+  try {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    Array.prototype.forEach.call($v.querySelectorAll(".rg .ar"), function (el, i) {
+      if (!el.animate) return;
+      el.animate([{ strokeDashoffset: RC }, { strokeDashoffset: parseFloat(el.getAttribute("stroke-dashoffset")) }], { duration: 800, delay: 120 + i * 90, easing: "cubic-bezier(.2,.7,.3,1)", fill: "backwards" });
+    });
+  } catch (e) {}
+}
+function achStats() {
+  var have = st.ach || {}, seen = {}, tot = 0, got = 0;
+  achDefs().forEach(function (a) { seen[a.id] = 1; tot++; if (have[a.id]) got++; });
+  Object.keys(have).forEach(function (id) { if (!seen[id]) { tot++; got++; } });
+  return { got: got, tot: tot };
+}
+function focusPct(p, f) {
+  var fg = fgs();
+  if (f === "s") {
+    var g = fg.s || {}, sum = 0, n = 0, tot = 0;
+    p.days.forEach(function (d) {
+      if (focusOf(p, d) !== "s") return; var k = dk(p, d);
+      d.ex.forEach(function (ex, i) {
+        tot++; var tg = g[exId(ex)]; if (!tg) return;
+        var ser = e1Series(k, i, ex), now = ser.length ? Math.max.apply(null, ser) : 0; sum += Math.min(100, now / tg * 100); n++;
+      });
+    });
+    return n ? { pct: sum / n, sub: n + ' z ' + tot + ' ćwiczeń z celem · średnio do maksimum' } : { pct: null, sub: tot ? 'ustaw cele maksimum w ćwiczeniach' : 'dodaj ćwiczenia do dni siły' };
+  }
+  if (f === "h") {
+    var L = bodyList(), tw = (fg.h || {}).tw;
+    if (!L.length) return { pct: null, sub: 'wpisz pierwszą wagę' };
+    var cur = L[L.length - 1].v, s0 = L[0].v;
+    if (!tw) return { pct: null, sub: 'masa ' + ns(cur) + ' kg · ustaw cel wagi' };
+    var dir = tw > s0 + 0.05 ? 1 : tw < s0 - 0.05 ? -1 : 0;
+    return { pct: dir === 0 ? (Math.abs(cur - tw) <= 0.5 ? 100 : 0) : (cur - s0) / (tw - s0) * 100, sub: 'waga ' + ns(cur) + ' kg · cel ' + ns(tw) + ' kg' };
+  }
+  if (f === "w") {
+    var gw = fg.w || {}, w = focusWork(p, "w"), tg2 = gw.reps || plannedReps(p, "w"), tr = gw.rest || 30, ar = avgRest(p, "w"), rs = gw.restStart || ar;
+    var rp = ar <= tr ? 100 : rs > tr ? (rs - ar) / (rs - tr) * 100 : 0, rq = tg2 ? w.reps / tg2 * 100 : 0;
+    return { pct: (Math.min(100, rq) + Math.max(0, Math.min(100, rp))) / 2, sub: Math.round(w.reps) + ' z ' + tg2 + ' powt. w tygodniu · przerwa ' + ar + ' s' };
+  }
+  var gc = fg.c || {}, cw = focusWork(p, "c"), tk = gc.kcal || Math.round(150 * 5 * G().bw / 60 / 10) * 10, tm = gc.min || 150;
+  return { pct: (Math.min(100, tk ? cw.kcal / tk * 100 : 0) + Math.min(100, tm ? cw.min / tm * 100 : 0)) / 2, sub: Math.round(cw.min) + ' z ' + tm + ' min w tygodniu' };
+}
+function homeTiles() {
+  var p = activePlan(), t = "", n = allPlans().length, has = {};
+  var word = n === 1 ? "plan" : (n % 10 >= 2 && n % 10 <= 4 && (n < 12 || n > 14) ? "plany" : "planów");
+  if (p) {
+    var fin = 0; p.days.forEach(function (d) { var s = dayStats(p, d); if (s.started ? (s.total > 0 && s.done === s.total) : !!(st.wkDone && st.wkDone[dk(p, d)])) fin++; });
+    t += tileHtml("lista", "Plany", p.days.length ? fin / p.days.length * 100 : 0, fin + ' z ' + p.days.length + ' dni w tym tygodniu<br>' + n + ' ' + word);
+    p.days.forEach(function (d) { has[focusOf(p, d)] = 1; });
+  } else t += tileHtml("lista", "Plany", null, "dodaj pierwszy plan");
+  var as = achStats(); t += tileHtml("osiagniecia", "Osiągnięcia", as.tot ? as.got / as.tot * 100 : 0, as.got + ' z ' + as.tot + ' nagród');
+  if (p) FORD.forEach(function (f) { if (has[f]) { var r = focusPct(p, f); t += tileHtml("cel-" + f, FOCI[f].name, r.pct, r.sub); } });
+  var ap = p ? avgProgress() : { avg: null };
+  t += tileHtml(p ? p.id + "-progresja" : "lista", "Rozwój", ap.avg == null ? null : Math.max(0, ap.avg / G().p * 100), ap.avg == null ? 'wpisuj ciężary przez dwa tygodnie' : 'progresja ciężarów ' + pctStr(ap.avg) + ' z +' + G().p + '%');
+  var hint = p && !FORD.some(function (f) { return has[f]; }) ? '<p class="lead" style="margin:12px 0 0">Wybierz cel dnia (siła, hipertrofia, wytrzymałość, cardio) przy edycji dnia, a pojawią się tu kafelki celów.</p>' : "";
+  return '<div class="tiles">' + t + '</div>' + hint;
+}
+function viewCel(f) {
+  var p = activePlan(); if (!p || !FOCI[f] || f === "o") return viewHome();
+  var rows = f === "s" ? strengthRows(p) : f === "h" ? bodyRows() : f === "w" ? endRows(p) : cardioRows(p);
+  return '<div class="bar"><button class="back" data-go="plany">' + ICON_BACK + 'Fitness</button></div><div class="sh" style="margin-top:4px"><h1 style="margin:0">' + FOCI[f].name + '</h1><button type="button" class="ghost" style="min-height:40px" data-act="fgedit" data-f="' + f + '">Ustaw</button></div><p class="lead" style="margin-top:6px">' + FOCI[f].short + '</p><div class="gcard">' + rows + '</div>';
+}
 function viewHome() {
   var html = BGDECO + '<div class="hero"><div class="bar"><p class="crumb" style="margin-left:0">Twoje postępy</p></div><h1>Fitness</h1><p class="lead">Plany, serie, ciężary i postępy w jednym miejscu.</p>' + THEMEBTN + '</div>';
   html += demoBar();
   html += '<div class="sh"><h2>Twoje cele</h2><button type="button" class="ghost" style="min-height:40px" data-act="goaledit">Ustaw</button></div>' + '<p class="wk" style="margin:0 0 10px">Liczy się plan: <b>' + esc((getPlan(activeId()) || {}).name || '') + '</b>' + bmiLine() + '</p>' + viewStats();
-  html += viewFocus();
-  var n = allPlans().length;
-  html += '<div class="sh"><h2>Plany</h2></div><div class="stack"><button class="card" data-go="lista"><div class="main"><div class="t">Plany treningowe</div><div class="s">' + n + ' ' + (n === 1 ? 'plan' : (n % 10 >= 2 && n % 10 <= 4 && (n < 12 || n > 14) ? 'plany' : 'planów')) + ' · wybierz, dodaj własny</div></div>' + ICON_CHEV + '</button>' + achCard() + '</div>';
+  html += '<div class="sh"><h2>Przegląd</h2></div>' + homeTiles();
   return html;
 }
 
@@ -1141,9 +1210,11 @@ function render() {
   else if (p) html = viewPlan(p);
   else if (parts[0] === "lista") html = viewList();
   else if (parts[0] === "osiagniecia") html = viewAch();
+  else if (parts[0] === "cel") html = viewCel(parts[1]);
   else html = viewHome();
   $v.innerHTML = html;
   window.scrollTo(0, 0);
+  animRings();
 }
 function go(h) { if (location.hash === "#" + h) render(); else location.hash = h; }
 /* Przejście między ekranami: po dole ekranu przetacza się talerz 5, 10, 15 lub 20 kg. */
