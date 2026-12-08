@@ -334,8 +334,8 @@ var PLANS = [{
 
 /* ---------- Stan ---------- */
 /* Dane startowe: gdy SEED_DEMO jest true, pusta aplikacja otwiera się z gotowymi danymi z dwóch tygodni (do testów). Do prawdziwego użytku ustaw false i podbij RKEY. */
-var SEED_DEMO = true;
-var RKEY = "plany-treningowe-v5", DKEY = "plany-treningowe-demo", DEMO = false, NOSEED = false;
+var SEED_DEMO = false;
+var RKEY = "plany-treningowe-v6", DKEY = "plany-treningowe-demo", DEMO = false, NOSEED = false;
 try { DEMO = localStorage.getItem("fitness-mode") === "demo"; NOSEED = localStorage.getItem("fitness-noseed") === "1"; } catch (e) {}
 var KEY = DEMO ? DKEY : RKEY;
 try { localStorage.removeItem("plany-treningowe-v1"); localStorage.removeItem("plany-treningowe-v2"); localStorage.removeItem("plany-treningowe-v3"); } catch (e) {}
