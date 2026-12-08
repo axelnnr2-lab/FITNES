@@ -194,6 +194,19 @@ html.tsw *,html.tsw *::before,html.tsw *::after{transition:background-color .35s
 .cols i.now{outline:2px solid var(--accent);outline-offset:2px}
 .kc{margin:0 0 12px;text-align:center;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
 .err{min-height:20px;margin:0 0 8px;color:var(--accent);font-weight:600;font-size:14px}
+.maing{display:block;width:100%;text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:var(--accent-soft);color:var(--ink)}
+button.maing:active{transform:scale(.99)}
+.maing small{display:block;margin-bottom:4px;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.maing b{display:block;font:800 20px/1.2 var(--display);color:var(--accent);text-wrap:balance;overflow-wrap:anywhere}
+.maing .mh{margin:0;color:var(--muted);font-size:14px}
+.maing .mtr{display:block;height:10px;margin:10px 0 6px;border-radius:99px;background:var(--line);overflow:hidden}
+.maing .mtr i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+.maing .mtr i.ok{background:var(--ok)}
+.maing .mrow{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.maing .mrow.dim{margin-top:6px}
+.fld input[type=date]{-webkit-appearance:none;appearance:none;text-align:left}
+.maing .ghost{margin-top:12px;min-height:40px;background:var(--bg)}
+.maing.pr{margin:0 0 16px}
 </style>
 
 <style>
@@ -343,9 +356,9 @@ button.atile:active{transform:scale(.99)}
           <circle class="g-hub" r="5"/>
         </g>
       </svg>
-      <p class="mg-lv" id="mg-lv">Poziom 1</p>
+      <p class="mg-lv" id="mg-lv">Poziom 1 · 5 kg</p>
       <div class="mg-pop" id="mg-pop"></div>
-      <p class="mg-hint" id="mg-hint">Przytrzymaj albo klikaj, żeby uginać ręce</p>
+      <p class="mg-hint" id="mg-hint">Przytrzymaj lub klikaj. Z każdym poziomem ciężej.</p>
       <div class="mg-ach" id="mg-ach" hidden></div>
     </div>
     <div class="mg-st"><div><small>Teraz</small><b id="mg-now">0</b></div><div><small>Rekord</small><b id="mg-best">0</b></div><div><small>Razem</small><b id="mg-tot">0</b></div></div>
@@ -404,7 +417,9 @@ var PLANS = [{
 /* ---------- Stan ---------- */
 /* Dane startowe: gdy SEED_DEMO jest true, pusta aplikacja otwiera się z gotowymi danymi z dwóch tygodni (do testów). Do prawdziwego użytku ustaw false i podbij RKEY. */
 var SEED_DEMO = false;
-var RKEY = "plany-treningowe-v6", DKEY = "plany-treningowe-demo", DEMO = false, NOSEED = false;
+var RKEY = "plany-treningowe-v7", DKEY = "plany-treningowe-demo", DEMO = false, NOSEED = false;
+/* Jednorazowe zerowanie (8.12.2026): nowy klucz zapisu v7, a stan trybu demo z wcześniejszych wersji jest czyszczony raz. */
+try { if (localStorage.getItem("fitness-reset") !== "7") { localStorage.removeItem("fitness-mode"); localStorage.removeItem(DKEY); localStorage.removeItem("fitness-noseed"); localStorage.setItem("fitness-reset", "7"); } } catch (e) {}
 try { DEMO = localStorage.getItem("fitness-mode") === "demo"; NOSEED = localStorage.getItem("fitness-noseed") === "1"; } catch (e) {}
 var KEY = DEMO ? DKEY : RKEY;
 try { localStorage.removeItem("plany-treningowe-v1"); localStorage.removeItem("plany-treningowe-v2"); localStorage.removeItem("plany-treningowe-v3"); } catch (e) {}
@@ -494,7 +509,7 @@ function fmt(sec) { var m = Math.floor(sec / 60), s = sec % 60; return m + ":" +
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function dayTag(p, d) { return p.custom && !p.seed ? "D" + (p.days.indexOf(d) + 1) : d.id.toUpperCase(); }
 function newId(prefix) { return prefix + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
-function dniText(n) { return n === 1 ? "1 dzień" : n + " dni"; }
+function dniText(n) { return n === 0 ? "brak dni" : n === 1 ? "1 dzień" : n + " dni"; }
 function tyg(n) { return n === 1 ? "tydzień" : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? "tygodnie" : "tygodni"; }
 
 /* Szacowanie kalorii: kcal = waga ciała × MET × czas pracy w serii (godziny). MET zależy od typu ćwiczenia
@@ -617,6 +632,144 @@ function avgProgress() {
   }); });
   return { avg: n ? sum / n : null, n: n };
 }
+/* Główny cel: zdanie plus opcjonalna miara (waga ciała, ciężar albo czas w ćwiczeniu z planu) i termin. Postęp liczy się sam z pomiarów i zapisanych treningów. */
+var MGT = [["", "Bez miary", "tylko cel i termin"], ["w", "Waga ciała", "w kg"], ["l", "Ciężar w ćwiczeniu", "w kg"], ["s", "Czas w ćwiczeniu", "np. plank, cardio"]];
+function unitOf(ex) { return ex.u === "s" ? "s" : ex.u === "min" ? "min" : "powt."; }
+function exShort(ex) { return ex.name.replace(/\s*\(.*\)/, ""); }
+function findEx(id) {
+  var out = null; if (!id) return null;
+  allPlans().forEach(function (p) { p.days.forEach(function (d) { d.ex.forEach(function (ex, i) { if (!out && ex.id === id) out = { p: p, d: d, ex: ex, k: dk(p, d), i: i }; }); }); });
+  return out;
+}
+/* Najlepszy ciężar (w) i najlepszy wynik w serii (r) z całej historii ćwiczenia i trwającego treningu. */
+function exBests(k, i) {
+  var w = 0, r = 0;
+  function add(sets) { (sets || []).forEach(function (x) { var a = ww(x), b = rr(x); if (a != null && a > w) w = a; if (b > r) r = b; }); }
+  Object.keys(st.hist || {}).forEach(function (wk) { var h = st.hist[wk]; if (h && h[k] && h[k][i]) add(h[k][i]); });
+  add(getS(k, i).sets);
+  return { w: w, r: r };
+}
+function goalExList(t) {
+  var out = [];
+  allPlans().forEach(function (p) { p.days.forEach(function (d) {
+    var items = [];
+    d.ex.forEach(function (ex) { var timed = ex.u === "s" || ex.u === "min"; if ((t === "s") === timed) items.push({ id: exId(ex), name: exShort(ex), u: unitOf(ex) }); });
+    if (items.length) out.push({ label: p.name + " · " + d.label, items: items });
+  }); });
+  return out;
+}
+function dlText(dl) { var d = new Date(dl + "T00:00:00"); return d.getDate() + " " + MON[d.getMonth()] + " " + d.getFullYear(); }
+function daysLeftText(n) {
+  if (n < -1) return "termin minął " + (-n) + " dni temu";
+  if (n === -1) return "termin minął wczoraj";
+  if (n === 0) return "termin mija dziś";
+  if (n === 1) return "został 1 dzień";
+  return (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "zostały " : "zostało ") + n + " dni";
+}
+function goalInfo() {
+  var g = G(), gm = g.gm; if (!g.main || !gm) return null;
+  var o = { gm: gm, t: gm.t, v: gm.v, pct: null, cur: null, unit: "", reached: false, days: null, exId: gm.ex, dir: 1 };
+  var t0 = new Date(); t0 = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate());
+  if (gm.dl) o.days = Math.round((new Date(gm.dl + "T00:00:00") - t0) / 864e5);
+  if (gm.t === "w") {
+    var L = bodyList(), cur = L.length ? L[L.length - 1].v : G().bw, s = gm.s != null ? gm.s : cur, dif = gm.v - s;
+    o.unit = "kg"; o.cur = cur; o.s = s; o.dir = dif > 0.05 ? 1 : dif < -0.05 ? -1 : 0;
+    o.reached = o.dir === 0 ? Math.abs(cur - gm.v) <= 0.5 : o.dir > 0 ? cur >= gm.v : cur <= gm.v;
+    o.pct = o.dir === 0 ? (o.reached ? 100 : 0) : (cur - s) / dif * 100;
+  } else if (gm.t === "l" || gm.t === "s") {
+    var f = findEx(gm.ex);
+    if (!f) { o.missing = true; return o; }
+    var b = exBests(f.k, f.i);
+    o.f = f; o.unit = gm.t === "l" ? "kg" : unitOf(f.ex); o.cur = gm.t === "l" ? b.w : b.r;
+    o.reached = o.cur >= gm.v; o.pct = gm.v > 0 ? o.cur / gm.v * 100 : 0;
+  }
+  if (o.pct != null && gm.dl && !o.reached && o.days > 0) {
+    var rem = Math.abs(gm.v - o.cur); o.pace = rem / (o.days / 7);
+    if (gm.c) {
+      var tot = Math.round((new Date(gm.dl + "T00:00:00") - new Date(gm.c + "T00:00:00")) / 864e5), el = Math.round((t0 - new Date(gm.c + "T00:00:00")) / 864e5);
+      if (tot > 0) o.exp = Math.max(0, Math.min(100, el / tot * 100));
+    }
+  }
+  return o;
+}
+function goalVt(o, x) { return ns(x) + " " + o.unit; }
+function goalAuto(gm, f) { return (gm.t === "w" ? "Waga " + ns(gm.v) + " kg" : exShort(f.ex) + ": " + ns(gm.v) + " " + (gm.t === "l" ? "kg" : unitOf(f.ex))).slice(0, 80); }
+/* full=false: sam pasek i terminy (do przycisku na ekranie głównym); full=true: też ocena tempa, źródło danych i ostrzeżenia. */
+function goalDetail(o, full) {
+  var gm = o.gm, h = "", dlRow = gm.dl ? '<span class="mrow dim"><span>do ' + dlText(gm.dl) + '</span><span>' + daysLeftText(o.days) + '</span></span>' : "";
+  if (o.missing) return (full ? '<p class="mh" style="margin-top:8px">' : '<span class="mrow dim"><span>') + 'Ćwiczenie z tego celu usunięto z planu. Zmień cel i wybierz inne.' + (full ? '</p>' : '</span></span>') + dlRow;
+  if (o.pct != null) {
+    h += '<span class="mtr"><i' + (o.reached ? ' class="ok"' : '') + ' style="width:' + fpct(o.pct) + '%"></i></span>' +
+      '<span class="mrow"><span>teraz ' + goalVt(o, o.cur) + ' · cel ' + goalVt(o, o.v) + '</span><span>' + Math.max(0, Math.round(o.pct)) + '%</span></span>';
+  }
+  h += dlRow;
+  if (!full) return h;
+  var st1 = "";
+  if (o.pct != null) {
+    if (o.reached) st1 = "Cel osiągnięty!";
+    else if (o.days != null && o.days < 0) st1 = "Termin minął. Możesz go przesunąć w „Zmień cel”.";
+    else if (o.exp != null) st1 = o.pct >= o.exp - 5 ? "Idziesz zgodnie z planem do terminu." : "Trochę w tyle: do tej pory wypadało ok. " + Math.round(o.exp) + "%.";
+  }
+  if (st1) h += '<p class="mh" style="margin-top:8px"><b style="font:700 15px/1.3 var(--body);color:' + (o.reached ? 'var(--ok)' : 'var(--ink)') + '">' + st1 + '</b></p>';
+  if (o.pace != null) h += '<p class="mh" style="margin-top:4px">Potrzebne tempo do terminu: ≈ ' + (o.dir < 0 ? "−" : "+") + ns(o.pace, o.pace < 1 ? 2 : 1) + ' ' + o.unit + ' na tydzień.</p>';
+  if (o.pct != null) {
+    var src = o.t === "w" ? 'Waga z najnowszego pomiaru (start ' + ns(o.s) + ' kg).' : (o.t === "l" ? 'Liczę z najwyższego ciężaru zapisanego w ćwiczeniu' : 'Liczę z najlepszego wyniku w ćwiczeniu') + ' „' + esc(exShort(o.f.ex)) + '” (' + esc(o.f.p.name) + ', ' + esc(o.f.d.label) + ').';
+    h += '<p class="mh" style="margin-top:4px;font-size:13px">' + src + '</p>';
+  }
+  if (o.t === "w") {
+    var ph = st.prof && st.prof.h;
+    if (o.pace != null && o.cur > 0) {
+      var rate = o.pace / o.cur * 100;
+      if (o.dir < 0 && rate > 1) h += '<p class="mh" style="margin-top:6px"><b style="color:var(--accent)">To szybciej niż zalecane ok. 1% masy na tydzień. Rozważ późniejszy termin.</b></p>';
+      else if (o.dir > 0 && rate > 0.5) h += '<p class="mh" style="margin-top:6px"><b style="color:var(--accent)">To szybciej niż zalecane 0,25–0,5% masy na tydzień. Rozważ późniejszy termin.</b></p>';
+    }
+    if (ph && o.v / Math.pow(ph / 100, 2) < 18.5) h += '<p class="mh" style="margin-top:6px"><b style="color:var(--accent)">Cel daje BMI poniżej 18,5, omów go z lekarzem lub dietetykiem.</b></p>';
+  }
+  return h;
+}
+function mainGoalHome() {
+  var m = G().main;
+  if (!m) return '<button type="button" class="dash" style="min-height:48px" data-act="maingedit">' + ICON_PLUS + 'Dodaj główny cel</button>';
+  var o = goalInfo();
+  return '<button type="button" class="maing" data-act="maingedit" aria-label="Zmień główny cel"><small>Główny cel</small><b>' + esc(m) + '</b>' + (o ? goalDetail(o, false) : '') + '</button>';
+}
+function mainGoalCard() {
+  var m = G().main, o = goalInfo();
+  return '<div class="maing pr"><small>Twój główny cel</small>' + (m ? '<b>' + esc(m) + '</b>' + (o ? goalDetail(o, true) : '<p class="mh" style="margin-top:8px">Dodaj miarę (waga ciała, ciężar albo czas w ćwiczeniu) i termin, a sam policzę, jak blisko jesteś.</p>') :
+    '<p class="mh">Zapisz, do czego dążysz, wybierz miarę (waga ciała, ciężar albo czas w ćwiczeniu) i termin. Postęp policzę sam z Twoich treningów i pomiarów, a cel pojawi się na ekranie głównym w „Twoje cele”.</p>') +
+    '<button type="button" class="ghost" data-act="maingedit">' + (m ? 'Zmień cel' : 'Ustaw główny cel') + '</button></div>';
+}
+function mainGoalDyn(t, gm) {
+  var same = !!gm && t !== "" && gm.t === t;
+  if (t === "w") return decFld("f-mv", "Docelowa waga, kg", same ? gm.v : "", "np. 56") + '<p class="hint" style="text-align:left;margin:-6px 0 14px">Aktualną wagę biorę z pomiarów tygodniowych, a bez nich z Twoich danych. Każdy nowy pomiar przesuwa postęp.</p>';
+  if (t !== "l" && t !== "s") return "";
+  var gr = goalExList(t);
+  if (!gr.length) return '<div class="note" style="margin:0 0 14px">' + (t === "s" ? 'W planach nie ma ćwiczeń na czas (np. plank albo cardio). Dodaj takie ćwiczenie, a potem wybierz je tutaj.' : 'W planach nie ma jeszcze ćwiczeń z ciężarem. Dodaj ćwiczenie, a potem wybierz je tutaj.') + '</div>';
+  var sel = same ? gm.ex : "", opts = "", fu = "";
+  gr.forEach(function (g) {
+    opts += '<optgroup label="' + esc(g.label) + '">' + g.items.map(function (it) { var on = it.id === sel; if (!fu || on) fu = it.u; return '<option value="' + it.id + '" data-u="' + it.u + '"' + (on ? ' selected' : '') + '>' + esc(it.name) + '</option>'; }).join("") + '</optgroup>';
+  });
+  return '<label class="fld"><span>Ćwiczenie z planu</span><select id="f-mex">' + opts + '</select></label>' +
+    '<label class="fld"><span id="f-mvl">' + (t === "l" ? "Docelowy ciężar, kg" : "Docelowy czas, " + fu) + '</span><input id="f-mv" type="text" inputmode="decimal" autocomplete="off" value="' + (same ? String(gm.v).replace(".", ",") : "") + '" placeholder="np. 60"></label>';
+}
+function mainGoalForm() {
+  var gm = G().gm || {}, t = gm.t || "", m = G().main || "";
+  var tb = MGT.map(function (o) { return '<button type="button" class="opt' + (o[0] === t ? ' on' : '') + '" data-act="mgtpick" data-v="' + o[0] + '"><b>' + o[1] + '</b><small>' + o[2] + '</small></button>'; }).join("");
+  return '<h1>Główny cel</h1><p class="lead" style="margin:0 0 14px">Zdanie o tym, do czego dążysz, miara i termin. Postęp policzę sam z Twoich treningów i pomiarów, a cel zobaczysz na ekranie głównym.</p>' +
+    '<label class="fld"><span>Twój główny cel</span><input id="f-main" type="text" maxlength="80" autocomplete="off" value="' + esc(m) + '" placeholder="np. Jędrne pośladki do wakacji"></label>' +
+    '<div class="fld"><span>Jak to zmierzyć?</span><div class="optgrid">' + tb + '</div><input type="hidden" id="f-mt" value="' + t + '"></div>' +
+    '<div id="mgdyn">' + mainGoalDyn(t, gm) + '</div>' +
+    '<label class="fld"><span>Termin, opcjonalnie</span><input id="f-mdl" type="date" min="' + ymd(new Date()) + '" value="' + (gm.dl || "") + '"></label>' +
+    '<button type="button" class="link" style="margin:-6px auto 6px" data-act="mgdlclear">Bez terminu</button>' +
+    '<p class="err" id="err"></p><button type="button" class="primary" data-act="maingsave">Zapisz</button>' +
+    (m ? '<button type="button" class="link warn" data-act="maindel">Usuń cel</button>' : '') + '<button type="button" class="link" data-act="sheetclose">Anuluj</button>';
+}
+document.addEventListener("change", function (e) {
+  if (e.target && e.target.id === "f-mex") {
+    var o = e.target.options[e.target.selectedIndex], l = document.getElementById("f-mvl");
+    if (o && l && /czas/.test(l.textContent)) l.textContent = "Docelowy czas, " + o.getAttribute("data-u");
+  }
+});
 function viewStats() {
   var g = G(), runs = runsOf(weekYmd(0)), ap = avgProgress();
   var wp = Math.min(100, Math.round(runs / g.w * 100)), pp = ap.avg == null ? 0 : Math.max(0, Math.min(100, Math.round(ap.avg / g.p * 100)));
@@ -626,7 +779,7 @@ function viewStats() {
     cols += '<i class="' + (ok ? 'ok' : r ? 'has' : '') + (i === 0 ? ' now' : '') + '" style="height:' + h + '%" title="' + weekName(weekYmd(i)) + ': ' + r + ' z ' + gw + '"></i>';
   }
   var sk = streak();
-  return '<div class="gcard">' +
+  return '<div class="gcard">' + mainGoalHome() +
     '<div><div class="gh"><span>Cel tygodnia</span><b>' + runs + ' z ' + g.w + '</b></div><div class="gtrack"><div class="gfill' + (runs >= g.w ? ' ok' : '') + '" style="width:' + wp + '%"></div></div><p>zakończonych treningów · ≈ ' + fmtK(weekKcal()) + ' spalone w tym tygodniu</p></div>' +
     '<div><div class="gh"><span>Progresja</span><b class="' + (ap.avg != null ? cls(ap.avg) : "") + '">' + (ap.avg == null ? "—" : pctStr(ap.avg)) + '</b></div><div class="gtrack"><div class="gfill' + (pp >= 100 ? ' ok' : '') + '" style="width:' + pp + '%"></div></div><p>' + (ap.avg == null ? 'Wpisuj ciężary przez dwa tygodnie, a pokażę zmianę. Cel: +' + g.p + '%' : 'średnia zmiana ciężarów od startu · cel +' + g.p + '%') + '</p></div>' +
     '<div><div class="gh"><span>Wytrwałość</span><b>' + sk + ' ' + tyg(sk) + '</b></div><div class="cols">' + cols + '</div><p>z rzędu z osiągniętym celem · cel osiągnięty w ' + met + ' z ostatnich 8 tygodni</p></div></div>';
@@ -1273,7 +1426,7 @@ function viewPlan(p) {
     var title = d.weekday || d.label, pre = p.custom && !p.seed && d.weekday ? esc(d.label) + ' · ' : '';
     html += '<div class="cw"><button class="card" data-go="' + dk(p, d) + '"><div class="badge' + (fin ? ' ok' : '') + '">' + dayTag(p, d) + '</div><div class="main"><div class="t">' + esc(title) + '</div><div class="s">' + pre + d.ex.length + ' ćwiczeń · ' + sets + ' serii' + (focusOf(p, d) !== 'o' ? ' · ' + FOCI[focusOf(p, d)].name : '') + '</div></div>' + status + ICON_CHEV + '</button>' + (p.custom ? '<button type="button" class="pen" data-act="dayedit" data-k="' + dk(p, d) + '" aria-label="Edytuj dzień">' + ICON_EDIT + '</button>' : '') + '</div>';
   });
-  if (p.custom) html += '<button type="button" class="dash" data-act="daynew" data-p="' + p.id + '">' + ICON_PLUS + 'Dodaj dzień</button>';
+  if (p.custom) html += '<button type="button" class="dash" data-act="daynew" data-p="' + p.id + '">' + ICON_PLUS + (p.days.length ? 'Dodaj dzień' : 'Dodaj pierwszy dzień') + '</button>';
   html += '</div><h2>Postępy</h2><button class="card" data-go="' + p.id + '-progresja"><div class="badge">' + ICON_TREND + '</div><div class="main"><div class="t">Progresja</div><div class="s">Ciężary i zmiana w % tydzień po tygodniu</div></div>' + ICON_CHEV + '</button>';
   if (p.rules || p.progress) html += '<h2>O planie</h2>';
   if (p.rules) html += '<details><summary>Zasady</summary><div class="dbody"><ul>' + p.rules.map(function (r) { return "<li>" + r + "</li>"; }).join("") + '</ul></div></details>';
@@ -1318,7 +1471,7 @@ function viewProg(p) {
       items.push({ d: d, ex: ex, rows: rows, first: first, last: last, pct: pct, ready: ready });
     });
   });
-  var html = '<div class="bar"><button class="back" data-go="' + p.id + '">' + ICON_BACK + 'Plan</button></div><h1>Progresja</h1><p class="lead">Ciężary tydzień po tygodniu. Porównanie liczy się z najwyższego ciężaru w danym tygodniu.</p>';
+  var html = '<div class="bar"><button class="back" data-go="' + p.id + '">' + ICON_BACK + 'Plan</button></div><h1>Progresja</h1><p class="lead">Ciężary tydzień po tygodniu. Porównanie liczy się z najwyższego ciężaru w danym tygodniu.</p>' + mainGoalCard();
   if (!items.length) return html + '<div class="empty">Brak zapisanych ciężarów. Wpisuj kilogramy przy seriach, a tutaj pojawi się tabela i zmiana w procentach. Pierwsze porównanie będzie po drugim tygodniu.</div>';
   html += '<div class="sum"><div><b>' + items.length + '</b><small>ćwiczeń z ciężarem</small></div><div><b class="' + (n ? cls(sum / n) : "") + '">' + (n ? pctStr(sum / n) : "—") + '</b><small>średnia zmiana od startu</small></div></div>';
   html += '<h2>Najważniejsze</h2><div class="tblwrap"><table class="tbl prog"><tr><th>Ćwiczenie</th><th>Start</th><th>Teraz</th><th>Zmiana</th></tr>';
@@ -1369,6 +1522,8 @@ function viewEx(p, d, i) {
   var html = '<div class="bar"><button class="back" data-go="' + k + '">' + ICON_BACK + d.label + '</button><p class="crumb">Ćwiczenie ' + (i + 1) + ' z ' + d.ex.length + '</p></div><h1>' + esc(ex.name) + '</h1>';
   html += '<div class="facts"><div class="fact"><small>Serie</small>' + ex.sets + '</div><div class="fact"><small>' + (ex.u === "min" || ex.u === "s" ? "Czas" : "Powtórzenia") + '</small>' + repsText(ex) + '</div><div class="fact"><small>Przerwa</small>' + restText(ex) + '</div></div>';
   if (ex.note) html += '<div class="note">' + esc(ex.note) + '</div>';
+  var gi = goalInfo();
+  if (gi && gi.pct != null && gi.exId === ex.id) html += '<div class="note" style="margin-top:8px">Główny cel: <b>' + esc(G().main) + '</b><br>teraz ' + goalVt(gi, gi.cur) + ' · cel ' + goalVt(gi, gi.v) + ' (' + Math.max(0, Math.round(gi.pct)) + '%)' + (gi.days != null ? ' · ' + daysLeftText(gi.days) : '') + '</div>';
   var prev = st.last[k] && st.last[k][i];
   if (prev && prev.length) html += '<p class="last">Poprzedni tydzień: ' + prev.map(lastText).join(" · ") + '</p>';
   html += '<div class="sets">';
@@ -1505,6 +1660,10 @@ var mg = { v: 0, rel: 0, toast: 0, ptr: {}, down: false, reps: 0, armed: false, 
 var $mg = document.getElementById("mg"), $mgfa = document.getElementById("mg-fa"), $mgpl = document.getElementById("mg-pl");
 var MGE = { x: 193.6, y: 155.2 }, MGL = 58, MGA = 52.6;
 var ACHDEF = [];
+/* Ciężar rośnie z poziomem: coraz słabsze unoszenie przy trzymaniu (od poziomu 7 samo trzymanie nie wystarcza, trzeba klikać) i coraz szybsze opadanie. */
+function mgNet(lv) { return 1.05 - 0.14 * lv; }
+function mgFall(lv) { return 1 + 0.13 * lv; }
+function mgKg(lv) { return String(5 + 2.5 * lv).replace(".", ","); }
 function mgStore() { st.mg = st.mg || { best: 0, total: 0, rec: 0 }; return st.mg; }
 /* Osiągnięcia minigry: suma powtórzeń, wynik w jednej przerwie, pobite rekordy. Zbiera się je na bieżąco (mgCheck), a animacja nagrody pokazuje się po zamknięciu przerwy. */
 function mgDefs() {
@@ -1537,7 +1696,9 @@ function mgCheck() {
   return fresh.length;
 }
 function mgDraw() {
-  var a = (MGA - (8 + 132 * mg.v)) * Math.PI / 180, x = MGE.x + MGL * Math.cos(a), y = MGE.y + MGL * Math.sin(a), lv = Math.min(mg.lv, 6);
+  var jit = 0;
+  if (mg.lv >= 3 && mg.v > 0.15) { var tn = performance.now(); jit = Math.min(2.4, (mg.lv - 2) * 0.4) * (mg.down ? 1 : 0.45) * (Math.sin(tn / 23) + 0.6 * Math.sin(tn / 37)) * 0.6; }
+  var a = (MGA - (8 + 132 * mg.v) + jit) * Math.PI / 180, x = MGE.x + MGL * Math.cos(a), y = MGE.y + MGL * Math.sin(a), lv = Math.min(mg.lv, 6);
   $mgfa.setAttribute("x2", x.toFixed(1)); $mgfa.setAttribute("y2", y.toFixed(1));
   $mgpl.setAttribute("transform", "translate(" + x.toFixed(1) + " " + y.toFixed(1) + ")");
   var r = 17 + lv * 1.5;
@@ -1552,7 +1713,7 @@ function mgStats() {
   document.getElementById("mg-now").textContent = mg.reps;
   document.getElementById("mg-best").textContent = s.best || 0;
   document.getElementById("mg-tot").textContent = s.total || 0;
-  document.getElementById("mg-lv").textContent = "Poziom " + (mg.lv + 1);
+  document.getElementById("mg-lv").textContent = "Poziom " + (mg.lv + 1) + " · " + mgKg(mg.lv) + " kg";
 }
 function mgPop(txt) {
   var el = document.getElementById("mg-pop"); el.textContent = txt;
@@ -1568,6 +1729,10 @@ function mgBlip(f) {
     o.start(t0); o.stop(t0 + 0.14);
   } catch (e) {}
 }
+function mgHint(t) {
+  var h = document.getElementById("mg-hint"); h.textContent = t; h.style.opacity = "1";
+  clearTimeout(mg.hintT); mg.hintT = setTimeout(function () { h.style.opacity = "0"; mg.hintT = 0; }, 2600);
+}
 function mgRep() {
   var s = mgStore(), oldLv = mg.lv;
   mg.armed = false; mg.reps++; s.total = (s.total || 0) + 1;
@@ -1576,7 +1741,10 @@ function mgRep() {
   $mg.removeAttribute("data-top");
   var rec = !mg.recShown && mg.best0 >= 3 && mg.reps > mg.best0;
   if (rec) { mg.recShown = true; s.rec = (s.rec || 0) + 1; mgPop("Nowy rekord! " + mg.reps); fanfare(); }
-  else if (mg.lv !== oldLv) { mgPop("Poziom " + (mg.lv + 1)); mgBlip(784); }
+  else if (mg.lv !== oldLv) {
+    mgPop("Poziom " + (mg.lv + 1) + " · " + mgKg(mg.lv) + " kg"); mgBlip(784);
+    if (mg.lv === 5) mgHint("Samo trzymanie nie wystarcza. Klikaj szybko!");
+  }
   else { mgPop("+1"); mgBlip(520 + 30 * (mg.reps % 5)); }
   mgStats(); save();
   try { if (mgCheck() && !rec) fanfare(); } catch (e) {}
@@ -1584,7 +1752,7 @@ function mgRep() {
 function mgFrame(now) {
   mg.raf = requestAnimationFrame(mgFrame);
   var dt = Math.min(0.05, (now - mg.last) / 1000 || 0); mg.last = now;
-  var up = 1.05 / (1 + 0.14 * mg.lv), dn = 1.0 * (1 + 0.1 * mg.lv);
+  var up = mgNet(mg.lv), dn = mgFall(mg.lv);
   if (mg.down) { mg.rel = 0; mg.v += up * dt; }
   else { mg.rel += dt; mg.v -= dn * Math.min(1, 0.3 + mg.rel * 2.3) * dt; }
   mg.v = Math.max(0, Math.min(1, mg.v));
@@ -1596,7 +1764,7 @@ function mgStart() {
   mgStop();
   mg.v = 0; mg.ptr = {}; mg.down = false; mg.reps = 0; mg.armed = false; mg.lv = 0; mg.recShown = false; mg.best0 = mgStore().best || 0;
   $mg.removeAttribute("data-top");
-  var h = document.getElementById("mg-hint"); h.style.opacity = "1"; document.getElementById("mg-ach").hidden = true;
+  clearTimeout(mg.hintT); mg.hintT = 0; var h = document.getElementById("mg-hint"); h.textContent = "Przytrzymaj lub klikaj. Z każdym poziomem ciężej."; h.style.opacity = "1"; document.getElementById("mg-ach").hidden = true;
   mgStats(); mgDraw();
   mg.last = performance.now(); mg.raf = requestAnimationFrame(mgFrame);
 }
@@ -1608,7 +1776,7 @@ function mgPtr(e, on) {
 $mg.addEventListener("pointerdown", function (e) {
   e.preventDefault(); unlockAudio(); mgPtr(e, true);
   mg.v = Math.min(1, mg.v + 0.12);
-  document.getElementById("mg-hint").style.opacity = "0";
+  if (!mg.hintT) document.getElementById("mg-hint").style.opacity = "0";
   try { $mg.setPointerCapture(e.pointerId); } catch (x) {}
 });
 ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (n) { $mg.addEventListener(n, function (e) { mgPtr(e, false); }); });
@@ -1671,7 +1839,38 @@ function formAct(a, t) {
     el.value = Math.max(parseInt(t.getAttribute("data-min"), 10), Math.min(parseInt(t.getAttribute("data-max"), 10), v + parseInt(t.getAttribute("data-d"), 10)));
     return true;
   }
-  if (a === "plandel" || a === "daydel" || a === "exdel") { t.setAttribute("data-act", a + "2"); t.textContent = "Kliknij jeszcze raz, żeby usunąć"; return true; }
+  if (a === "plandel" || a === "daydel" || a === "exdel" || a === "maindel") { t.setAttribute("data-act", a + "2"); t.textContent = "Kliknij jeszcze raz, żeby usunąć"; return true; }
+  if (a === "maingedit") { openSheet(mainGoalForm()); return true; }
+  if (a === "mgtpick") {
+    var tv = t.getAttribute("data-v"); document.getElementById("f-mt").value = tv;
+    Array.prototype.forEach.call($sheet.querySelectorAll('[data-act=mgtpick]'), function (x) { x.classList.toggle("on", x === t); });
+    document.getElementById("mgdyn").innerHTML = mainGoalDyn(tv, G().gm); return true;
+  }
+  if (a === "mgdlclear") { document.getElementById("f-mdl").value = ""; return true; }
+  if (a === "maingsave") {
+    var g0 = G(), old = g0.gm || null, txt = val("f-main").replace(/\s+/g, " ").slice(0, 80), mtp = val("f-mt"), dl = val("f-mdl"), today = ymd(new Date()), gm = { t: mtp === "w" || mtp === "l" || mtp === "s" ? mtp : "" }, fx = null;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dl)) dl = "";
+    if (dl && dl < today && !(old && old.dl === dl)) { showErr("Termin musi być dzisiaj albo później."); return true; }
+    if (gm.t) {
+      var nv = numIn("f-mv");
+      if (isNaN(nv) || nv <= 0) { showErr(gm.t === "w" ? "Wpisz docelową wagę." : gm.t === "l" ? "Wpisz docelowy ciężar." : "Wpisz docelowy czas."); return true; }
+      if (gm.t === "w" && (nv < 30 || nv > 250)) { showErr("Wpisz wagę od 30 do 250 kg."); return true; }
+      if (nv > 9999) { showErr("Ta wartość jest za duża."); return true; }
+      if (gm.t !== "w") { gm.ex = val("f-mex"); fx = findEx(gm.ex); if (!fx) { showErr("Wybierz ćwiczenie z planu."); return true; } }
+      gm.v = Math.round(nv * 10) / 10;
+    }
+    var same = !!old && old.t === gm.t && old.ex === gm.ex;
+    gm.c = same && old.c ? old.c : today;
+    if (gm.t === "w") { var Lb = bodyList(); gm.s = same && old.s != null ? old.s : (Lb.length ? Lb[Lb.length - 1].v : g0.bw); }
+    if (dl) gm.dl = dl;
+    var auto = !!(old && old.at && txt === g0.main);
+    if (gm.t && (!txt || auto)) { txt = goalAuto(gm, fx); gm.at = 1; }
+    if (!txt && !gm.t && !dl) { delete g0.main; delete g0.gm; }
+    else if (!txt) { showErr("Wpisz główny cel albo wybierz miarę."); return true; }
+    else { g0.main = txt; if (gm.t || gm.dl) g0.gm = gm; else delete g0.gm; }
+    save(); closeSheet(); render(); return true;
+  }
+  if (a === "maindel2") { delete G().main; delete G().gm; save(); closeSheet(); render(); return true; }
   if (a === "plannew") { openSheet(planForm(null)); return true; }
   if (a === "planedit") { openSheet(planForm(getPlan(t.getAttribute("data-p")))); return true; }
   if (a === "plansave") {
@@ -1679,7 +1878,7 @@ function formAct(a, t) {
     var pid = t.getAttribute("data-p");
     if (pid) { p = getPlan(pid); p.name = name; p.desc = val("f-desc"); save(); render(); }
     else {
-      var np = { id: newId("p"), name: name, desc: val("f-desc"), custom: true, days: [{ id: newId("d"), label: "Dzień 1", weekday: "", warmup: [], ex: [] }] };
+      var np = { id: newId("p"), name: name, desc: val("f-desc"), custom: true, days: [] };
       st.custom.push(np); save(); closeSheet(); go(np.id);
     }
     return true;
