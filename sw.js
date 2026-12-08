@@ -1,6 +1,6 @@
 /* Offline: aplikacja ładuje się z sieci, a gdy jej brak, z zapisanej kopii. Zmień nazwę CACHE, żeby wymusić odświeżenie. */
-var CACHE = "fitness-v1";
-var SHELL = ["./", "index.html", "manifest.webmanifest", "favicon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
+var CACHE = "fitness-v2";
+var SHELL = ["./", "index.html", "manifest.webmanifest", "icon.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
 });

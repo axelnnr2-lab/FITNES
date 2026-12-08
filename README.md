@@ -1,10 +1,8 @@
 # Fitness
 
-Aplikacja treningowa na telefon: plany, serie, ciężary, przerwy, cele dla siły, hipertrofii, wytrzymałości i cardio. Jedna strona HTML, dane zapisują się w przeglądarce telefonu.
+Aplikacja treningowa na telefon: plany, serie, ciężary, przerwy, cele dla siły, hipertrofii, wytrzymałości i cardio. Dane zapisują się w przeglądarce telefonu.
 
-## Uruchomienie na telefonie
-1. Repozytorium: Settings → Pages → Deploy from a branch → `main` / `(root)` → Save.
-2. Po minucie strona działa pod adresem `https://axelnnr2-lab.github.io/FITNES/`.
-3. iPhone: otwórz adres w Safari → Udostępnij → Dodaj do ekranu początkowego.
+Pliki (wszystkie w jednym folderze, bez podfolderów): `index.html`, `icon.png`, `manifest.webmanifest`, `sw.js`.
 
-Dane są osobne w każdej przeglądarce i w aplikacji z ekranu początkowego, więc po dodaniu ikony zaczyna się od zera.
+Adres po włączeniu Pages: https://axelnnr2-lab.github.io/FITNES/
+iPhone: Safari → Udostępnij → Dodaj do ekranu początkowego.
