@@ -199,19 +199,51 @@ html.tsw *,html.tsw *::before,html.tsw *::after{transition:background-color .35s
 <style>
 .rest{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));background:var(--bg)}
 .rest[hidden]{display:none}
-.rest-in{width:100%;max-width:420px;text-align:center}
+.rest-in{width:100%;max-width:420px;height:100%;max-height:780px;display:flex;flex-direction:column;gap:10px;text-align:center}
+.rtop{display:flex;align-items:center;gap:14px;text-align:left}
+.rtop>div:last-child{min-width:0}
 .eyebrow{margin:0;font:600 13px/1 var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-.ring{position:relative;width:min(72vw,300px);aspect-ratio:1;margin:22px auto}
+.ring{position:relative;width:88px;flex:none;aspect-ratio:1;margin:0}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
 .ring circle{fill:none;stroke-width:10}
 .trk{stroke:var(--line)}
 .arc{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:552.92;stroke-dashoffset:0;transition:stroke-dashoffset .3s linear}
-.count{position:absolute;inset:0;display:grid;place-items:center;font:800 64px/1 var(--display);font-variant-numeric:tabular-nums}
-.next{margin:0 0 22px;color:var(--ink);font-size:17px;font-weight:600;text-wrap:balance}
-.next small{display:block;color:var(--muted);font-weight:500;font-size:14px;margin-bottom:2px}
-.adj{display:flex;gap:10px;margin-bottom:12px}
+.count{position:absolute;inset:0;display:grid;place-items:center;font:800 26px/1 var(--display);font-variant-numeric:tabular-nums}
+.next{margin:6px 0 0;color:var(--ink);font-size:15px;font-weight:600;text-wrap:balance}
+.next small{display:block;color:var(--muted);font-weight:500;font-size:13px;margin-bottom:2px}
+.adj{display:flex;gap:10px}
 .adj button{flex:1;min-height:52px;border:1px solid var(--line);border-radius:16px;background:var(--surface);font-weight:700;font-variant-numeric:tabular-nums}
 .rest.over .count{color:var(--accent)}
+.rest.over .arc{stroke:var(--ok)}
+.mg{position:relative;flex:1 1 auto;min-height:190px;border-radius:20px;background:var(--surface);border:1px solid var(--line);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.mg>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.mg-hint{position:absolute;left:12px;right:12px;bottom:10px;margin:0;font-size:13px;font-weight:600;color:var(--muted);pointer-events:none;transition:opacity .3s}
+.mg-lv{position:absolute;left:12px;top:10px;margin:0;font:700 12px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);pointer-events:none}
+.mg-pop{position:absolute;left:0;right:0;top:12%;text-align:center;font:800 28px/1 var(--display);color:var(--accent);opacity:0;pointer-events:none}
+.mg-ach{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.14);text-align:left;pointer-events:none}
+.mg-ach[hidden]{display:none}
+.mg-ach .aw{width:34px;height:41px;flex:none}
+.mg-ach small{display:block;color:var(--muted);font-size:12px;font-weight:600}
+.mg-ach b{display:block;font-size:15px;line-height:1.2}
+.mg-st{display:flex;gap:8px}
+.mg-st>div{flex:1;padding:8px 6px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.mg-st small{display:block;font-size:12px;font-weight:600;color:var(--muted)}
+.mg-st b{font:800 20px/1.15 var(--display)}
+.g-floor{stroke:var(--line);stroke-width:4;stroke-linecap:round}
+.g-frame{stroke:var(--muted);stroke-width:6;stroke-linecap:round;fill:none}
+.g-seat{fill:var(--muted)}
+.g-pad{stroke:var(--ink);opacity:.82;stroke-width:15;stroke-linecap:round}
+.g-skin{fill:#E9B590;stroke:#E9B590;stroke-linecap:round}
+.g-shirt{stroke:var(--accent);fill:none;stroke-width:32;stroke-linecap:round}
+.g-pants{stroke:#4B5266;fill:none;stroke-width:18;stroke-linecap:round;stroke-linejoin:round}
+.g-shoe{fill:var(--ink)}
+.g-hair{fill:#3A2B2B}
+.g-pony{display:none}
+:root:not([data-theme="dark"]) .g-pony{display:inline}
+.g-plate{fill:var(--plate);stroke:var(--ink);stroke-width:2;transition:fill .12s}
+.g-ring{fill:none;stroke:var(--plate);stroke-width:4;opacity:.55}
+.g-hub{fill:var(--ink)}
+.mg[data-top] .g-plate{fill:var(--ok)}
 </style>
 
 <style>
@@ -274,12 +306,49 @@ button.atile:active{transform:scale(.99)}
 
 <div id="rest" class="rest" role="dialog" aria-modal="true" aria-label="Przerwa między seriami" hidden>
   <div class="rest-in">
-    <p class="eyebrow" id="restlab">Przerwa</p>
-    <div class="ring">
-      <svg viewBox="0 0 200 200" aria-hidden="true"><circle class="trk" cx="100" cy="100" r="88"/><circle class="arc" id="arc" cx="100" cy="100" r="88"/></svg>
-      <div class="count" id="count">2:00</div>
+    <div class="rtop">
+      <div class="ring">
+        <svg viewBox="0 0 200 200" aria-hidden="true"><circle class="trk" cx="100" cy="100" r="88"/><circle class="arc" id="arc" cx="100" cy="100" r="88"/></svg>
+        <div class="count" id="count">2:00</div>
+      </div>
+      <div>
+        <p class="eyebrow" id="restlab">Przerwa</p>
+        <p class="next" id="restnext"></p>
+      </div>
     </div>
-    <p class="next" id="restnext"></p>
+    <div class="mg" id="mg" role="application" aria-label="Minigra: przytrzymaj albo klikaj, żeby uginać ręce ze sztangą">
+      <svg viewBox="52 38 226 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <line class="g-floor" x1="58" y1="224" x2="272" y2="224"/>
+        <rect class="g-seat" x="84" y="184" width="56" height="12" rx="6"/>
+        <line class="g-frame" x1="112" y1="196" x2="112" y2="224"/>
+        <line class="g-frame" x1="188" y1="176" x2="188" y2="224"/>
+        <path class="g-pants" d="M112 176 L166 184 L168 219"/>
+        <ellipse class="g-shoe" cx="177" cy="221" rx="14" ry="5"/>
+        <line class="g-shirt" x1="156" y1="106" x2="112" y2="176"/>
+        <line class="g-skin" x1="160" y1="98" x2="162" y2="86" stroke-width="12"/>
+        <path class="g-hair g-pony" d="M150 70 Q130 66 132 90 Q142 82 150 82Z"/>
+        <circle class="g-skin" cx="164" cy="74" r="15"/>
+        <path class="g-hair" d="M149 78 A15 15 0 0 1 179 70 Q167 63 159 70 Q152 74 151 86Z"/>
+        <circle cx="172" cy="75" r="2" fill="#2B1822"/>
+        <path d="M170 83 q4 2 7 -1" fill="none" stroke="#2B1822" stroke-width="2" stroke-linecap="round"/>
+        <path id="mg-sw" d="M152 60 q-4 6 0 9 q4 -3 0 -9z" fill="#7CC8FF" opacity="0"/>
+        <line class="g-pad" x1="146" y1="112" x2="199" y2="182"/>
+        <line class="g-skin" x1="156" y1="106" x2="193.6" y2="155.2" stroke-width="16"/>
+        <line class="g-skin" id="mg-fa" x1="193.6" y1="155.2" x2="234" y2="196" stroke-width="15"/>
+        <circle class="g-skin" cx="193.6" cy="155.2" r="8"/>
+        <g id="mg-pl" transform="translate(234 196)">
+          <circle class="g-ring" id="mg-r3" r="26" style="display:none"/>
+          <circle class="g-ring" id="mg-r2" r="22" style="display:none"/>
+          <circle class="g-plate" id="mg-p" r="17"/>
+          <circle class="g-hub" r="5"/>
+        </g>
+      </svg>
+      <p class="mg-lv" id="mg-lv">Poziom 1</p>
+      <div class="mg-pop" id="mg-pop"></div>
+      <p class="mg-hint" id="mg-hint">Przytrzymaj albo klikaj, żeby uginać ręce</p>
+      <div class="mg-ach" id="mg-ach" hidden></div>
+    </div>
+    <div class="mg-st"><div><small>Teraz</small><b id="mg-now">0</b></div><div><small>Rekord</small><b id="mg-best">0</b></div><div><small>Razem</small><b id="mg-tot">0</b></div></div>
     <div class="adj"><button type="button" data-act="rm">−15 s</button><button type="button" data-act="rp">+15 s</button></div>
     <button type="button" class="primary" id="skip" data-act="skip">Pomiń przerwę</button>
   </div>
@@ -890,6 +959,7 @@ function achDefs() {
       d.push({ id: "c2", t: 2, n: "Cardio: cel kalorii", ds: "Spal w tygodniu " + tk + " kcal w cardio", ok: cw.kcal >= tk });
     }
   }
+  mgDefs().forEach(function (a) { d.push(a); });
   return d;
 }
 function checkAch(silent) {
@@ -972,7 +1042,7 @@ function afterSplash(fn) { (function w() { if (document.getElementById("splash")
 function setMode(demo) {
   try { if (demo) { localStorage.setItem("fitness-mode", "demo"); localStorage.removeItem(DKEY); } else localStorage.removeItem("fitness-mode"); } catch (e) {}
   DEMO = demo; KEY = demo ? DKEY : RKEY;
-  if (achOn) closeAch(true); ACHQ.length = 0; endRest(); draft = null;
+  if (achOn) closeAch(true); ACHQ.length = 0; ACHDEF.length = 0; endRest(); draft = null;
   st = loadSt();
   var filled = false;
   if (wantSeed()) { try { fillDemo(); filled = true; } catch (e) {} }
@@ -1418,13 +1488,132 @@ function startRest(sec, nextLabel, nextTitle) {
   document.getElementById("restnext").innerHTML = "<small>" + nextLabel + "</small>" + esc(nextTitle);
   $rest.hidden = false; tick();
   rest.timer = setInterval(tick, 250);
+  mgStart();
 }
-function endRest() { clearInterval(rest.timer); $rest.hidden = true; }
+function endRest() {
+  clearInterval(rest.timer); $rest.hidden = true; mgStop();
+  if (ACHDEF.length) { var q = ACHDEF.splice(0, ACHDEF.length); setTimeout(function () { queueAch(q); }, 250); }
+}
 function adjustRest(delta) {
   if (rest.over && delta < 0) return;
   if (rest.over) { rest.over = false; $rest.classList.remove("over"); document.getElementById("restlab").textContent = "Przerwa"; document.getElementById("skip").textContent = "Pomiń przerwę"; rest.end = Date.now(); rest.total = 0; clearInterval(rest.timer); rest.timer = setInterval(tick, 250); }
   rest.end += delta * 1000; rest.total = Math.max(15, rest.total + delta); tick();
 }
+
+/* ---------- Minigra na przerwie: modlitewnik ---------- */
+var mg = { v: 0, rel: 0, toast: 0, ptr: {}, down: false, reps: 0, armed: false, raf: 0, last: 0, lv: 0, best0: 0, recShown: false };
+var $mg = document.getElementById("mg"), $mgfa = document.getElementById("mg-fa"), $mgpl = document.getElementById("mg-pl");
+var MGE = { x: 193.6, y: 155.2 }, MGL = 58, MGA = 52.6;
+var ACHDEF = [];
+function mgStore() { st.mg = st.mg || { best: 0, total: 0, rec: 0 }; return st.mg; }
+/* Osiągnięcia minigry: suma powtórzeń, wynik w jednej przerwie, pobite rekordy. Zbiera się je na bieżąco (mgCheck), a animacja nagrody pokazuje się po zamknięciu przerwy. */
+function mgDefs() {
+  var m = st.mg || {}, tot = m.total || 0, best = m.best || 0, rec = m.rec || 0, d = [];
+  [[10, 1, "Rozgrzewka w przerwie"], [50, 2], [150, 3], [500, 4], [1500, 5], [3000, 6, "Mistrz modlitewnika"]].forEach(function (r) {
+    d.push({ id: "gt" + r[0], t: r[1], n: r[2] || r[0] + " powtórzeń w minigrze", ds: "Zrób " + r[0] + " powtórzeń w minigrze między seriami (w sumie)", ok: tot >= r[0] });
+  });
+  [[10, 2], [20, 3], [30, 4]].forEach(function (r) {
+    d.push({ id: "gb" + r[0], t: r[1], n: r[0] + " w jednej przerwie", ds: "Zrób " + r[0] + " powtórzeń w minigrze podczas jednej przerwy", ok: best >= r[0] });
+  });
+  d.push({ id: "gr1", t: 2, n: "Pobity rekord minigry", ds: "Pobij swój rekord powtórzeń w jednej przerwie", ok: rec >= 1 });
+  d.push({ id: "gr5", t: 3, n: "5 rekordów minigry", ds: "Pobij rekord minigry 5 razy", ok: rec >= 5 });
+  return d;
+}
+function mgToast(list) {
+  var el = document.getElementById("mg-ach"), a = list[list.length - 1];
+  el.innerHTML = awardMini(a.t) + "<div><small>Nowe osiągnięcie" + (list.length > 1 ? " (+" + (list.length - 1) + ")" : "") + "</small><b>" + esc(a.n) + "</b></div>";
+  el.hidden = false;
+  try { el.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "ease-out" }); } catch (e) {}
+  clearTimeout(mg.toast); mg.toast = setTimeout(function () { el.hidden = true; }, 3400);
+}
+function mgCheck() {
+  st.ach = st.ach || {};
+  var fresh = [];
+  mgDefs().forEach(function (a) { if (a.ok && !st.ach[a.id]) { st.ach[a.id] = { d: ymd(new Date()), n: a.n, t: a.t, ds: a.ds }; fresh.push(a); } });
+  if (!fresh.length) return 0;
+  fresh.sort(function (x, y) { return x.t - y.t; });
+  fresh.forEach(function (a) { ACHDEF.push(a); });
+  save(); mgToast(fresh);
+  return fresh.length;
+}
+function mgDraw() {
+  var a = (MGA - (8 + 132 * mg.v)) * Math.PI / 180, x = MGE.x + MGL * Math.cos(a), y = MGE.y + MGL * Math.sin(a), lv = Math.min(mg.lv, 6);
+  $mgfa.setAttribute("x2", x.toFixed(1)); $mgfa.setAttribute("y2", y.toFixed(1));
+  $mgpl.setAttribute("transform", "translate(" + x.toFixed(1) + " " + y.toFixed(1) + ")");
+  var r = 17 + lv * 1.5;
+  document.getElementById("mg-p").setAttribute("r", r);
+  var r2 = document.getElementById("mg-r2"), r3 = document.getElementById("mg-r3");
+  r2.setAttribute("r", r + 5); r2.style.display = mg.lv >= 3 ? "" : "none";
+  r3.setAttribute("r", r + 10); r3.style.display = mg.lv >= 6 ? "" : "none";
+  document.getElementById("mg-sw").setAttribute("opacity", mg.lv >= 2 ? (0.55 + 0.4 * mg.v).toFixed(2) : "0");
+}
+function mgStats() {
+  var s = mgStore();
+  document.getElementById("mg-now").textContent = mg.reps;
+  document.getElementById("mg-best").textContent = s.best || 0;
+  document.getElementById("mg-tot").textContent = s.total || 0;
+  document.getElementById("mg-lv").textContent = "Poziom " + (mg.lv + 1);
+}
+function mgPop(txt) {
+  var el = document.getElementById("mg-pop"); el.textContent = txt;
+  try { el.animate([{ opacity: 1, transform: "translateY(0)" }, { opacity: 0, transform: "translateY(-26px)" }], { duration: 800, easing: "ease-out" }); } catch (e) { el.style.opacity = "1"; setTimeout(function () { el.style.opacity = "0"; }, 600); }
+}
+function mgBlip(f) {
+  if (st.sfx === false) return;
+  try {
+    unlockAudio(); if (!actx) return;
+    var o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime;
+    o.type = "triangle"; o.frequency.value = f; o.connect(g); g.connect(actx.destination);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.14, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12);
+    o.start(t0); o.stop(t0 + 0.14);
+  } catch (e) {}
+}
+function mgRep() {
+  var s = mgStore(), oldLv = mg.lv;
+  mg.armed = false; mg.reps++; s.total = (s.total || 0) + 1;
+  if (mg.reps > (s.best || 0)) s.best = mg.reps;
+  mg.lv = Math.min(8, Math.floor(mg.reps / 5));
+  $mg.removeAttribute("data-top");
+  var rec = !mg.recShown && mg.best0 >= 3 && mg.reps > mg.best0;
+  if (rec) { mg.recShown = true; s.rec = (s.rec || 0) + 1; mgPop("Nowy rekord! " + mg.reps); fanfare(); }
+  else if (mg.lv !== oldLv) { mgPop("Poziom " + (mg.lv + 1)); mgBlip(784); }
+  else { mgPop("+1"); mgBlip(520 + 30 * (mg.reps % 5)); }
+  mgStats(); save();
+  try { if (mgCheck() && !rec) fanfare(); } catch (e) {}
+}
+function mgFrame(now) {
+  mg.raf = requestAnimationFrame(mgFrame);
+  var dt = Math.min(0.05, (now - mg.last) / 1000 || 0); mg.last = now;
+  var up = 1.05 / (1 + 0.14 * mg.lv), dn = 1.0 * (1 + 0.1 * mg.lv);
+  if (mg.down) { mg.rel = 0; mg.v += up * dt; }
+  else { mg.rel += dt; mg.v -= dn * Math.min(1, 0.3 + mg.rel * 2.3) * dt; }
+  mg.v = Math.max(0, Math.min(1, mg.v));
+  if (mg.v >= 0.97 && !mg.armed) { mg.armed = true; $mg.setAttribute("data-top", ""); }
+  if (mg.armed && mg.v <= 0.12) mgRep();
+  mgDraw();
+}
+function mgStart() {
+  mgStop();
+  mg.v = 0; mg.ptr = {}; mg.down = false; mg.reps = 0; mg.armed = false; mg.lv = 0; mg.recShown = false; mg.best0 = mgStore().best || 0;
+  $mg.removeAttribute("data-top");
+  var h = document.getElementById("mg-hint"); h.style.opacity = "1"; document.getElementById("mg-ach").hidden = true;
+  mgStats(); mgDraw();
+  mg.last = performance.now(); mg.raf = requestAnimationFrame(mgFrame);
+}
+function mgStop() { if (mg.raf) cancelAnimationFrame(mg.raf); mg.raf = 0; mg.ptr = {}; mg.down = false; }
+function mgPtr(e, on) {
+  if (on) mg.ptr[e.pointerId] = 1; else delete mg.ptr[e.pointerId];
+  mg.down = Object.keys(mg.ptr).length > 0;
+}
+$mg.addEventListener("pointerdown", function (e) {
+  e.preventDefault(); unlockAudio(); mgPtr(e, true);
+  mg.v = Math.min(1, mg.v + 0.12);
+  document.getElementById("mg-hint").style.opacity = "0";
+  try { $mg.setPointerCapture(e.pointerId); } catch (x) {}
+});
+["pointerup", "pointercancel", "lostpointercapture"].forEach(function (n) { $mg.addEventListener(n, function (e) { mgPtr(e, false); }); });
+$mg.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+document.addEventListener("visibilitychange", function () { if (document.hidden) { mg.ptr = {}; mg.down = false; } });
 
 /* ---------- Własne plany: formularze ---------- */
 var $sheet = document.getElementById("sheet");
