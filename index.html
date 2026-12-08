@@ -684,9 +684,9 @@ var TIERS = {
   1: { n: "Brązowy medal", c: ["#E3A56F", "#A8622A"] },
   2: { n: "Srebrny medal", c: ["#EEF1F6", "#8E98A8"] },
   3: { n: "Złoty medal", c: ["#FFE48A", "#DC9A00"] },
-  4: { n: "Mały puchar", c: ["#FFE48A", "#DC9A00"] },
-  5: { n: "Duży puchar", c: ["#FFE48A", "#DC9A00"] },
-  6: { n: "Wielki puchar", c: ["#FFF3B0", "#E5A000"] }
+  4: { n: "Srebrny kielich", p: ["#F8FAFD", "#C3CAD6", "#7A8496"] },
+  5: { n: "Złoty puchar", p: ["#FFF1AE", "#F2B90F", "#B57600"] },
+  6: { n: "Platynowy puchar z diamentami", p: ["#F6FAFF", "#C4D5E8", "#7B95B5"] }
 };
 var agN = 0, ACHQ = [], achOn = false, achTimer = null;
 function starPts(cx, cy, ro, ri) {
@@ -694,27 +694,74 @@ function starPts(cx, cy, ro, ri) {
   for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? ri : ro; p.push((cx + r * Math.cos(a)).toFixed(1) + "," + (cy + r * Math.sin(a)).toFixed(1)); }
   return p.join(" ");
 }
+function diaSvg(cx, cy, k, g) {
+  var l = cx - k, r = cx + k, tl = cx - k * .58, tr = cx + k * .58, ty = cy - k, my = cy - k * .38, by = cy + k * 1.15;
+  return '<g class="dia"><polygon points="' + l + ',' + my + ' ' + tl + ',' + ty + ' ' + tr + ',' + ty + ' ' + r + ',' + my + ' ' + cx + ',' + by + '" fill="url(#' + g + 'd)" stroke="rgba(40,90,130,.55)" stroke-width="0.9" stroke-linejoin="round"/>' +
+    '<polygon points="' + tl + ',' + ty + ' ' + tr + ',' + ty + ' ' + (cx + k * .32) + ',' + my + ' ' + (cx - k * .32) + ',' + my + '" fill="rgba(255,255,255,.75)"/>' +
+    '<path d="M' + l + ',' + my + ' L' + (cx - k * .32) + ',' + my + ' L' + cx + ',' + by + ' Z" fill="rgba(60,170,220,.35)"/>' +
+    '<path d="M' + r + ',' + my + ' L' + (cx + k * .32) + ',' + my + ' L' + cx + ',' + by + ' Z" fill="rgba(255,255,255,.4)"/></g>';
+}
+function sparkSvg(x, y, r, fill) {
+  return '<path class="tw" d="M' + x + ' ' + (y - r) + ' Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + ' Q' + x + ' ' + y + ' ' + x + ' ' + (y + r) + ' Q' + x + ' ' + y + ' ' + (x - r) + ' ' + y + ' Q' + x + ' ' + y + ' ' + x + ' ' + (y - r) + ' Z" fill="' + (fill || "#fff") + '" stroke="rgba(90,110,150,.5)" stroke-width="0.7" stroke-linejoin="round" style="transform-box:fill-box;transform-origin:center"/>';
+}
 function awardSvg(t) {
-  var g = "ag" + (++agN), c = (TIERS[t] || TIERS[1]).c, o = '<defs><linearGradient id="' + g + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset="1" stop-color="' + c[1] + '"/></linearGradient>' +
-    '<linearGradient id="' + g + 'p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C2336F"/><stop offset=".5" stop-color="#7C4DB3"/><stop offset="1" stop-color="#2F6FD0"/></linearGradient></defs>';
+  var g = "ag" + (++agN), T = TIERS[t] || TIERS[1], c = T.c, p = T.p, o;
+  var brand = '<linearGradient id="' + g + 'p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C2336F"/><stop offset=".5" stop-color="#7C4DB3"/><stop offset="1" stop-color="#2F6FD0"/></linearGradient>';
   if (t <= 3) {
-    o += '<polygon points="30,0 52,46 38,52 14,6" fill="#C2336F"/><polygon points="70,0 48,46 62,52 86,6" fill="#2F6FD0"/>' +
+    o = '<defs><linearGradient id="' + g + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset="1" stop-color="' + c[1] + '"/></linearGradient></defs>' +
+      '<polygon points="30,0 52,46 38,52 14,6" fill="#C2336F"/><polygon points="70,0 48,46 62,52 86,6" fill="#2F6FD0"/>' +
       '<circle cx="50" cy="78" r="32" fill="url(#' + g + ')" stroke="rgba(0,0,0,.28)" stroke-width="2"/><circle cx="50" cy="78" r="25" fill="none" stroke="rgba(255,255,255,.65)" stroke-width="2.5"/>' +
       '<polygon points="' + starPts(50, 78, 15, 6.5) + '" fill="rgba(255,255,255,.9)"/>';
+    return o;
+  }
+  /* puchary: metal w poziomie (jasny środek, ciemne brzegi), pion dla stopek */
+  o = '<defs><linearGradient id="' + g + '" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="' + p[2] + '"/><stop offset=".28" stop-color="' + p[0] + '"/><stop offset=".62" stop-color="' + p[1] + '"/><stop offset="1" stop-color="' + p[2] + '"/></linearGradient>' +
+    '<linearGradient id="' + g + 'v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + p[0] + '"/><stop offset="1" stop-color="' + p[2] + '"/></linearGradient>' +
+    '<linearGradient id="' + g + 'd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F4FDFF"/><stop offset=".55" stop-color="#9BE3F7"/><stop offset="1" stop-color="#4FB6E0"/></linearGradient>' + brand + '</defs>';
+  var ln = 'stroke="rgba(0,0,0,.3)" stroke-width="1.6" stroke-linejoin="round"';
+  var hd = function (d, w) { return '<path d="' + d + '" fill="none" stroke="rgba(0,0,0,.34)" stroke-width="' + (w + 2.6) + '" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="url(#' + g + 'v)" stroke-width="' + w + '" stroke-linecap="round"/>'; };
+  if (t === 4) {
+    /* srebrny kielich: szeroka misa na smukłej nóżce z gałką, bez uch */
+    o += '<path d="M20 34 C20 66 36 78 50 78 C64 78 80 66 80 34 Z" fill="url(#' + g + ')" ' + ln + '/>' +
+      '<ellipse cx="50" cy="34" rx="30" ry="6" fill="url(#' + g + 'v)" ' + ln + '/><ellipse cx="50" cy="34.6" rx="25" ry="3.8" fill="rgba(30,40,60,.45)"/>' +
+      '<path d="M24 46 C38 54 62 54 76 46" fill="none" stroke="' + p[2] + '" stroke-width="3" stroke-linecap="round"/><path d="M27 41 C28 56 34 66 42 71" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="3" stroke-linecap="round"/>' +
+      '<polygon points="' + starPts(50, 62, 7, 3) + '" fill="rgba(255,255,255,.92)"/>' +
+      '<path d="M45 78 H55 L53.5 96 H46.5 Z" fill="url(#' + g + ')" ' + ln + '/><ellipse cx="50" cy="88" rx="9" ry="5" fill="url(#' + g + ')" ' + ln + '/>' +
+      '<path d="M26 112 C26 102 40 98 50 98 C60 98 74 102 74 112 Z" fill="url(#' + g + ')" ' + ln + '/><rect x="22" y="111" width="56" height="6" rx="3" fill="url(#' + g + 'v)" ' + ln + '/>' +
+      sparkSvg(86, 24, 6) + sparkSvg(12, 70, 4.5);
+  } else if (t === 5) {
+    /* złoty puchar: wysoka misa, dwa duże uchy, medalion z gwiazdą, schodkowa podstawa */
+    o += hd("M25 30 C4 26 2 58 28 64", 7) + hd("M75 30 C96 26 98 58 72 64", 7) +
+      '<path d="M20 12 H80 C81 48 70 70 50 72 C30 70 19 48 20 12 Z" fill="url(#' + g + ')" ' + ln + '/>' +
+      '<ellipse cx="50" cy="12" rx="30" ry="5.5" fill="url(#' + g + 'v)" ' + ln + '/><ellipse cx="50" cy="12.6" rx="25.5" ry="3.4" fill="rgba(90,50,0,.45)"/>' +
+      '<path d="M24 26 C26 46 34 60 44 66" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="3.4" stroke-linecap="round"/>' +
+      '<circle cx="50" cy="38" r="13" fill="url(#' + g + 'v)" stroke="rgba(0,0,0,.3)" stroke-width="1.6"/><circle cx="50" cy="38" r="9.5" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.6"/><polygon points="' + starPts(50, 38, 8, 3.4) + '" fill="rgba(255,255,255,.95)"/>' +
+      '<path d="M32 62 C38 66 44 68 50 68" fill="none" stroke="' + p[2] + '" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>' +
+      '<rect x="44" y="72" width="12" height="13" fill="url(#' + g + ')" ' + ln + '/><ellipse cx="50" cy="82" rx="11" ry="4.6" fill="url(#' + g + ')" ' + ln + '/>' +
+      '<rect x="34" y="86" width="32" height="8" rx="2" fill="url(#' + g + ')" ' + ln + '/><rect x="25" y="94" width="50" height="9" rx="3" fill="url(#' + g + ')" ' + ln + '/>' +
+      '<rect x="17" y="103" width="66" height="12" rx="3.5" fill="url(#' + g + 'v)" ' + ln + '/><rect x="36" y="106" width="28" height="6" rx="1.5" fill="rgba(90,50,0,.5)"/>' +
+      sparkSvg(90, 16, 6) + sparkSvg(10, 90, 5);
   } else {
-    o += '<path d="M24 26 H13 C8 26 8 50 30 56" fill="none" stroke="url(#' + g + ')" stroke-width="6" stroke-linecap="round"/><path d="M76 26 H87 C92 26 92 50 70 56" fill="none" stroke="url(#' + g + ')" stroke-width="6" stroke-linecap="round"/>' +
-      '<rect x="45" y="74" width="10" height="16" fill="url(#' + g + ')"/><rect x="30" y="90" width="40" height="9" rx="3" fill="url(#' + g + ')" stroke="rgba(0,0,0,.22)" stroke-width="1.5"/>' +
-      '<path d="M22 14 H78 V40 C78 62 64 74 50 74 C36 74 22 62 22 40 Z" fill="url(#' + g + ')" stroke="rgba(0,0,0,.28)" stroke-width="2"/>';
-    if (t >= 5) o += '<rect x="22" y="26" width="56" height="7" fill="url(#' + g + 'p)"/>';
-    o += '<polygon points="' + starPts(50, 52, t >= 5 ? 11 : 9, t >= 5 ? 4.8 : 4) + '" fill="rgba(255,255,255,.92)"/>';
-    if (t === 6) o += '<rect x="22" y="99" width="56" height="14" rx="3" fill="url(#' + g + 'p)"/><polygon points="' + starPts(8, 12, 6, 2.6) + '" fill="#fff"/><polygon points="' + starPts(93, 8, 5, 2.2) + '" fill="#fff"/><polygon points="' + starPts(96, 64, 4.5, 2) + '" fill="#FFE48A"/>';
+    /* platynowy puchar z diamentami: pokrywa z dużym diamentem, zdobione uchy, pas diamentów, cokół */
+    o += hd("M28 40 C6 34 0 60 14 68 C20 72 30 70 36 64", 6) + hd("M72 40 C94 34 100 60 86 68 C80 72 70 70 64 64", 6) +
+      '<circle cx="13" cy="67" r="4.2" fill="url(#' + g + 'v)" ' + ln + '/><circle cx="87" cy="67" r="4.2" fill="url(#' + g + 'v)" ' + ln + '/>' +
+      '<path d="M26 36 H74 C75 60 66 76 50 78 C34 76 25 60 26 36 Z" fill="url(#' + g + ')" ' + ln + '/>' +
+      '<path d="M30 36 C30 24 40 19 50 19 C60 19 70 24 70 36 Z" fill="url(#' + g + ')" ' + ln + '/><rect x="25" y="35" width="50" height="6" rx="3" fill="url(#' + g + 'v)" ' + ln + '/>' +
+      '<rect x="46.5" y="13" width="7" height="7" rx="1.5" fill="url(#' + g + 'v)" ' + ln + '/>' + diaSvg(50, 9, 7.4, g) +
+      '<path d="M26.5 47 C34 58 66 58 73.5 47" fill="none" stroke="' + p[2] + '" stroke-width="5" stroke-linecap="round"/><path d="M26.5 46 C34 57 66 57 73.5 46" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.4" stroke-linecap="round"/>' +
+      diaSvg(35.5, 52.5, 3.6, g) + diaSvg(50, 56, 4.8, g) + diaSvg(64.5, 52.5, 3.6, g) +
+      '<path d="M30 50 C31 62 36 70 43 74" fill="none" stroke="rgba(255,255,255,.65)" stroke-width="3" stroke-linecap="round"/>' +
+      '<rect x="45" y="78" width="10" height="11" fill="url(#' + g + ')" ' + ln + '/><ellipse cx="50" cy="85" rx="9" ry="4" fill="url(#' + g + ')" ' + ln + '/>' +
+      '<rect x="35" y="89" width="30" height="7" rx="2" fill="url(#' + g + ')" ' + ln + '/><rect x="27" y="96" width="46" height="8" rx="3" fill="url(#' + g + ')" ' + ln + '/>' +
+      '<rect x="18" y="104" width="64" height="12" rx="3.5" fill="url(#' + g + 'p)" stroke="rgba(0,0,0,.3)" stroke-width="1.6"/>' + diaSvg(50, 109, 3.3, g) + diaSvg(30, 109.5, 2.3, g) + diaSvg(70, 109.5, 2.3, g) +
+      sparkSvg(8, 18, 6.5) + sparkSvg(93, 26, 7) + sparkSvg(95, 88, 5) + sparkSvg(6, 92, 4.5, "#CDEFFF") + sparkSvg(22, 4, 4, "#CDEFFF");
   }
   return o;
 }
 function awardMini(t) { return '<div class="aw"><svg viewBox="0 0 100 120" aria-hidden="true">' + awardSvg(t) + '</svg></div>'; }
 /* Tymczasowa postać: talerz z buzią wręcza nagrodę. Wymiana na docelową to podmiana tej jednej funkcji. */
 function sceneSvg(t) {
-  var g = "sc" + (++agN), w = t <= 3 ? 76 : t === 4 ? 84 : t === 5 ? 100 : 118, h = w * 1.2, x = 130 - w / 2, y = 162 - h;
+  var g = "sc" + (++agN), w = t <= 3 ? 76 : t === 4 ? 98 : t === 5 ? 114 : 132, h = w * 1.2, x = 130 - w / 2, y = 162 - h;
   var spark = t >= 3 ? '<polygon points="' + starPts(40, 40, 9, 4) + '" fill="#FFE48A"/><polygon points="' + starPts(224, 74, 7, 3) + '" fill="#fff"/><polygon points="' + starPts(214, 28, 10, 4.5) + '" fill="#FFE48A"/><polygon points="' + starPts(26, 112, 6, 2.6) + '" fill="#fff"/>' : '';
   return '<svg viewBox="0 0 260 300" aria-hidden="true"><defs><linearGradient id="' + g + '" x1=".12" y1=".1" x2=".88" y2=".9"><stop offset="0" stop-color="#C2336F"/><stop offset=".5" stop-color="#7C4DB3"/><stop offset="1" stop-color="#2F6FD0"/></linearGradient></defs>' + spark +
     '<g id="mas"><path d="M80 212 Q50 186 94 164" fill="none" stroke="#7C4DB3" stroke-width="10" stroke-linecap="round"/><path d="M180 212 Q210 186 166 164" fill="none" stroke="#7C4DB3" stroke-width="10" stroke-linecap="round"/>' +
@@ -746,6 +793,7 @@ function showAch() {
   if (!rm && ov.animate) {
     try {
       ov.querySelector(".sc").animate([{ transform: "translateX(-130%) rotate(-30deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 750, easing: "cubic-bezier(.2,.8,.3,1)", fill: "backwards" });
+      Array.prototype.forEach.call(ov.querySelectorAll(".tw"), function (el, q) { try { el.animate([{ opacity: .15, transform: "scale(.5)" }, { opacity: 1, transform: "scale(1.15)" }], { duration: 800 + q * 170, delay: 900 + q * 120, iterations: Infinity, direction: "alternate", easing: "ease-in-out", fill: "backwards" }); } catch (e) {} });
       var aw = ov.querySelector("#awd"); if (aw) aw.animate([{ transform: "scale(0) rotate(-20deg)" }, { transform: "scale(1.18) rotate(6deg)", offset: .7 }, { transform: "scale(1) rotate(0deg)" }], { duration: 700, delay: 650, easing: "ease-out", fill: "backwards" });
       ov.querySelector(".pb").animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: 6000, easing: "linear", fill: "forwards" });
       var cols = ["#C2336F", "#7C4DB3", "#2F6FD0", "#FFD24A", "#FFFFFF"], H = window.innerHeight || 700;
