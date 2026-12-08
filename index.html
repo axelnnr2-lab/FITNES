@@ -177,7 +177,7 @@ html.tsw *,html.tsw *::before,html.tsw *::after{transition:background-color .35s
 .gcard{display:grid;gap:20px;padding:18px 16px;border:1px solid var(--line);border-radius:20px;background:var(--surface)}
 .gh{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .gh span{font-weight:600}
-.gh b{font:800 24px/1 var(--display);font-variant-numeric:tabular-nums}
+.gh b{font:800 24px/1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
 .gtrack{height:10px;border-radius:99px;background:var(--line);margin:10px 0 6px;overflow:hidden}
 .gfill{height:100%;border-radius:99px;background:var(--accent)}
 .gfill.ok{background:var(--ok)}
@@ -301,6 +301,7 @@ function rollWeek() {
   var cur = ymd(mondayOf(new Date()));
   if (st.week === cur) return;
   if (st.week) {
+    st.gh = st.gh || {}; st.gh[st.week] = G().w;
     st.hist = st.hist || {}; st.lastPct = st.lastPct || {};
     var H = st.hist[st.week] = st.hist[st.week] || {};
     Object.keys(st.session).forEach(function (k) {
@@ -455,10 +456,16 @@ document.addEventListener("input", function (e) { if (e.target && e.target.id ==
 /* Cele: treningi w tygodniu, progresja ciężarów, wytrwałość z ostatnich 8 tygodni. */
 function weekYmd(off) { var m = mondayOf(new Date()); m.setDate(m.getDate() - 7 * off); return ymd(m); }
 function runsOf(w) { return (st.runs && st.runs[w]) || 0; }
+/* Cel treningów w tygodniu liczy się z chwili tamtego tygodnia, więc zmiana celu nie przekłamuje historii. */
+function goalOf(w) {
+  var gh = st.gh || {}, ks = Object.keys(gh).sort(); if (!ks.length) return G().w;
+  var best = ks[0]; ks.forEach(function (k) { if (k <= w) best = k; });
+  return gh[best];
+}
 function streak() {
-  var g = G().w, n = 0, i = 1;
-  while (i < 104 && runsOf(weekYmd(i)) >= g) { n++; i++; }
-  return n + (runsOf(weekYmd(0)) >= g ? 1 : 0);
+  var n = 0, i = 1;
+  while (i < 104 && runsOf(weekYmd(i)) >= goalOf(weekYmd(i))) { n++; i++; }
+  return n + (runsOf(weekYmd(0)) >= G().w ? 1 : 0);
 }
 function avgProgress() {
   var sum = 0, n = 0;
@@ -477,8 +484,8 @@ function viewStats() {
   var wp = Math.min(100, Math.round(runs / g.w * 100)), pp = ap.avg == null ? 0 : Math.max(0, Math.min(100, Math.round(ap.avg / g.p * 100)));
   var cols = "", met = 0;
   for (var i = 7; i >= 0; i--) {
-    var r = runsOf(weekYmd(i)), h = Math.max(8, Math.min(100, Math.round(r / g.w * 100))), ok = r >= g.w; if (ok) met++;
-    cols += '<i class="' + (ok ? 'ok' : r ? 'has' : '') + (i === 0 ? ' now' : '') + '" style="height:' + h + '%" title="' + weekName(weekYmd(i)) + ': ' + r + ' z ' + g.w + '"></i>';
+    var gw = i === 0 ? g.w : goalOf(weekYmd(i)), r = runsOf(weekYmd(i)), h = Math.max(8, Math.min(100, Math.round(r / gw * 100))), ok = r >= gw; if (ok) met++;
+    cols += '<i class="' + (ok ? 'ok' : r ? 'has' : '') + (i === 0 ? ' now' : '') + '" style="height:' + h + '%" title="' + weekName(weekYmd(i)) + ': ' + r + ' z ' + gw + '"></i>';
   }
   var sk = streak();
   return '<div class="gcard">' +
@@ -588,6 +595,7 @@ function bodyRows() {
       if (dir > 0) tag += rate > 0.5 ? ' Szybciej niż zalecane 0,25–0,5% masy na tydzień, część może być tłuszczem lub wodą.' : rate >= 0.25 ? ' Tempo w zalecanym zakresie.' : '';
       if (dir < 0) tag += -rate > 1 ? ' Szybciej niż ok. 1% masy na tydzień, wolniej lepiej chroni mięśnie.' : -rate >= 0.25 ? ' Tempo w zalecanym zakresie.' : '';
     }
+    if (tw && dir !== 0 && (dir > 0 ? cur.v >= tw : cur.v <= tw)) { cls = "up"; tag = 'Cel osiągnięty. Ustaw nowy cel albo utrzymuj wagę.'; }
     if (tw && bmiH && tw / Math.pow(bmiH / 100, 2) < 18.5) tag += ' Cel daje BMI poniżej 18,5, omów go z lekarzem lub dietetykiem.';
     rows += frow('Masa ciała', ns(cur.v) + ' kg', pct, sub + (tag ? '<br>' + tag : ''), cls);
     var cs = L.filter(function (x) { return x.c > 0; });
@@ -595,7 +603,7 @@ function bodyRows() {
     var wk = [], mn = Infinity, mx = -Infinity;
     for (var q = 7; q >= 0; q--) { var e = (st.body || {})[weekYmd(q)]; wk.push(e && e.w > 0 ? e.w : null); if (e && e.w > 0) { mn = Math.min(mn, e.w); mx = Math.max(mx, e.w); } }
     var cols = wk.map(function (v, idx) { var h = v == null ? 8 : (mx === mn ? 60 : 24 + (v - mn) / (mx - mn) * 76); return '<i class="' + (v == null ? '' : 'has') + (idx === 7 ? ' now' : '') + '" style="height:' + Math.round(h) + '%" title="' + (v == null ? 'brak wpisu' : ns(v) + ' kg') + '"></i>'; }).join("");
-    rows += '<div><div class="cols">' + cols + '</div><p>ostatnie 8 tygodni</p></div>';
+    rows += '<div><div class="cols">' + cols + '</div><p>waga w ostatnich 8 tygodniach</p></div>';
   }
   var thisW = (st.body || {})[st.week];
   rows += '<button type="button" class="ghost" style="width:100%" data-act="bodyedit">' + (thisW && thisW.w ? 'Popraw wpis z tego tygodnia' : 'Wpisz pomiar z tego tygodnia') + '</button>';
@@ -605,7 +613,7 @@ function endRows(p) {
   var g = fgs().w || {}, w = focusWork(p, "w"), tg = g.reps || plannedReps(p, "w"), tr = g.rest || 30, ar = avgRest(p, "w");
   if (!g.restStart && ar) { g.restStart = Math.max(ar, tr); fgs().w = g; save(); }
   var rs = g.restStart || ar, rp = ar <= tr ? 100 : rs > tr ? (rs - ar) / (rs - tr) * 100 : 0;
-  return frow('Powtórzenia w tym tygodniu', Math.round(w.reps) + ' z ' + tg, tg ? w.reps / tg * 100 : 0, w.reps >= tg ? 'cel tygodnia osiągnięty' : 'brakuje ' + Math.max(0, Math.round(tg - w.reps)) + ' powtórzeń') +
+  return frow('Powtórzenia w tygodniu', Math.round(w.reps) + ' z ' + tg, tg ? w.reps / tg * 100 : 0, w.reps >= tg ? 'cel tygodnia osiągnięty' : 'brakuje ' + Math.max(0, Math.round(tg - w.reps)) + ' powtórzeń') +
     frow('Krótsze przerwy', ar + ' s', rp, 'średnia przerwa w planie · cel ' + tr + ' s · skracaj przerwy w ćwiczeniach, ołówkiem przy ćwiczeniu') +
     '<p style="margin:0;color:var(--muted);font-size:13px">ACSM: lekkie obciążenie (40–60% maksimum), 15 i więcej powtórzeń, przerwy poniżej 90 s.</p>';
 }
@@ -1057,7 +1065,9 @@ function formAct(a, t) {
   }
   if (a === "goaledit") { openSheet(goalForm()); return true; }
   if (a === "goalsave") {
-    var g = G(); g.w = numVal("f-gw", 1, 7, 3); g.p = numVal("f-gp", 5, 100, 20); g.bw = numVal("f-bw", 30, 200, 58);
+    var g = G(), oldw = g.w, neww = numVal("f-gw", 1, 7, 3); st.gh = st.gh || {};
+    if (!Object.keys(st.gh).length && neww !== oldw) st.gh[weekYmd(1)] = oldw;
+    g.w = neww; st.gh[st.week] = neww; g.p = numVal("f-gp", 5, 100, 20); g.bw = numVal("f-bw", 30, 200, 58);
     save(); render(); return true;
   }
   return false;
