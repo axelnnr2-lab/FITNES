@@ -13,7 +13,7 @@ Aplikacja treningowa na telefon: plany, serie i ciężary, przerwy z minigrą, c
 | `sw.js` | Service worker: praca bez internetu i samoczynne aktualizacje |
 | `version.json` | Numer wersji, który aplikacja sprawdza w tle |
 | `manifest.webmanifest`, `icon.png`, `icon-192.png` | Instalacja na ekranie początkowym |
-| `frames/` | Klatki postaci z minigry (kobieta: `f0`–`f4`, mężczyzna: `ms`, `mm`, `ml`). Każdy pobiera tylko swoją postać, na żądanie |
+| `frames/` | Klatki postaci z minigry: ciała (kobieta: `f0`–`f4`, mężczyzna: `ms`, `mm`, `ml`) i głowy ze stanami zmęczenia (`hg` kobieta, `hb` mężczyzna). Każdy pobiera tylko swoją postać, na żądanie |
 | `fonts/` | Czcionki Bricolage Grotesque i Figtree (licencja SIL OFL), bez serwerów Google |
 | `ocr/` | Rozpoznawanie tekstu ze zdjęcia planu (pobiera się dopiero przy pierwszym użyciu) |
 

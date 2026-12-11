@@ -109,6 +109,18 @@ details[open] summary::after{transform:rotate(-135deg)}
 .val small{display:block;margin-top:6px;font:500 13px/1 var(--body);color:var(--muted)}
 .primary{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:58px;padding:0 20px;border:0;border-radius:18px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:17px}
 .primary:active{filter:brightness(.92)}
+.go{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:96px;margin:6px 0 2px;padding:14px 18px 14px 20px;border:0;border-radius:14px;background:linear-gradient(135deg,rgba(255,255,255,.2),rgba(0,0,0,.16)),var(--accent);color:var(--accent-ink);text-align:left;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.28);-webkit-tap-highlight-color:transparent}
+.go::after{content:"";position:absolute;top:-30%;bottom:-30%;left:-40%;width:28%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.34),transparent);transform:skewX(-20deg);animation:gosh 5.5s ease-in-out 1.2s infinite;pointer-events:none}
+@keyframes gosh{0%,62%{left:-40%}100%{left:130%}}
+.go .gt{flex:1;min-width:0;display:block}
+.go .gt b{display:block;font:800 34px/1.05 var(--display);letter-spacing:-.01em}
+.go .gt b i{font-style:normal;display:inline-block;animation:gob 1.5s ease-in-out infinite;transform-origin:50% 80%}
+.go .gt b i:nth-child(2){animation-delay:.12s}.go .gt b i:nth-child(3){animation-delay:.24s}
+@keyframes gob{0%,100%{transform:translateY(0)}35%{transform:translateY(-4px) scale(1.12)}}
+.go .gt small{display:block;margin-top:5px;font-size:14px;font-weight:600;opacity:.92;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.go .gp{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 2px rgba(255,255,255,.4)}
+.go .gp svg{width:26px;height:26px;margin-left:3px}
+.go:active{transform:scale(.985);filter:brightness(.94)}
 .link{display:block;margin:14px auto 0;min-height:44px;padding:0 12px;border:0;background:transparent;color:var(--muted);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .finish{padding:20px 16px;text-align:center;border-radius:22px;background:var(--ok-soft);color:var(--ok);margin-top:20px}
 .finish p{margin:0 0 14px;font-weight:700;font-size:18px}
@@ -354,7 +366,7 @@ button.atile:active{transform:scale(.99)}
       </div>
     </div>
     <div class="mg" id="mg" role="application" aria-label="Minigra: przytrzymaj albo klikaj, żeby uginać ręce z hantlami">
-      <canvas id="mg-cv" width="288" height="396" aria-hidden="true"></canvas>
+      <canvas id="mg-cv" width="576" height="792" aria-hidden="true"></canvas>
       <p class="mg-lv" id="mg-lv">Poziom 1 · 5 kg</p>
       <div class="mg-pop" id="mg-pop"></div>
       <p class="mg-hint" id="mg-hint">Przytrzymaj lub klikaj. Z każdym poziomem ciężej.</p>
@@ -372,7 +384,8 @@ button.atile:active{transform:scale(.99)}
 /* Klatki minigry leżą w frames/*.js (m* = hantle, f* = sztanga), ładują się na żądanie: patrz frLoad(). */
 /* Postać kobieca z przysiadem ze sztangą (model 3D z plików Aleksa, render w render3d/): 5 ciężarów x 25 klatek (0 = stoi, 24 = przysiad), pliki frames/f0..f4.js. Ciężar = floor(poziom/2). */
 /* x i y kropli potu na skroni dla każdej klatki */
-var FRM = [[143.0,56.8],[143.0,56.9],[142.9,57.1],[142.9,57.6],[143.0,58.7],[143.0,60.4],[143.1,62.9],[143.3,66.5],[143.3,71.2],[143.2,76.8],[143.0,83.1],[142.9,90.2],[143.0,97.6],[143.1,105.2],[143.2,112.8],[143.6,120.3],[144.0,127.6],[144.2,134.7],[144.3,141.7],[144.3,148.3],[144.4,154.3],[144.4,159.4],[144.5,163.1],[144.5,165.3],[144.6,165.9]];
+var FRH = {"f":[[133.49,73.74,134.15,10.81],[133.49,73.74,134.15,10.82],[133.43,73.84,134.1,10.96],[133.49,74.15,134.16,11.35],[133.55,74.87,134.12,12.2],[133.61,76.18,133.99,13.69],[133.77,78.28,133.91,16.0],[133.93,81.38,133.82,19.36],[133.95,85.46,133.58,23.74],[133.9,90.42,133.3,29.04],[133.8,96.17,132.98,35.16],[133.72,102.63,132.74,42.04],[133.77,109.52,132.64,49.34],[133.8,116.59,132.48,56.83],[133.88,123.7,132.32,64.38],[134.18,130.72,132.49,71.81],[134.61,137.53,132.88,78.99],[134.75,144.21,132.98,86.08],[134.8,150.69,133.02,92.98],[134.84,156.81,133.02,99.54],[134.94,162.35,133.0,105.54],[135.15,166.92,133.02,110.55],[135.35,170.26,132.99,114.24],[135.53,172.29,132.93,116.48],[135.7,172.88,132.89,117.15]],"m":[144.71,86.75,144.71,22.76]};
+var HSP = {"m":[{"w":255,"h":275,"ax":127.5,"ay":17.7,"bx":127.5,"by":253.8},{"w":261,"h":275,"ax":130.5,"ay":17.7,"bx":130.5,"by":253.8},{"w":254,"h":275,"ax":126.9,"ay":17.7,"bx":126.9,"by":253.8},{"w":262,"h":275,"ax":131.1,"ay":17.7,"bx":131.1,"by":253.8},{"w":267,"h":275,"ax":132.6,"ay":17.7,"bx":132.6,"by":253.8},{"w":248,"h":275,"ax":117.0,"ay":17.7,"bx":117.0,"by":253.8}],"f":[{"w":128,"h":144,"ax":65.56,"ay":1.32,"bx":65.56,"by":123.64},{"w":125,"h":144,"ax":65.56,"ay":1.32,"bx":65.56,"by":123.64},{"w":120,"h":144,"ax":66.44,"ay":1.32,"bx":66.44,"by":123.64},{"w":121,"h":144,"ax":65.56,"ay":1.32,"bx":65.56,"by":123.64},{"w":127,"h":144,"ax":65.56,"ay":1.32,"bx":65.56,"by":123.64},{"w":128,"h":144,"ax":65.56,"ay":1.32,"bx":65.56,"by":123.64}]};
 </script>
 
 <script>
@@ -433,7 +446,7 @@ try { localStorage.removeItem("plany-treningowe-v1"); localStorage.removeItem("p
 /* Wersja aplikacji podmieniana przez build_pwa.py (skrót zawartości i data) oraz wersja schematu danych.
    ZASADA: opublikowanej aplikacji nie zerujemy i nie zmieniamy RKEY. Gdy zmienia się kształt danych, dopisz funkcję do MIGR
    (MIGR[n] przerabia dane z wersji n na n+1, na obiekcie stanu) i podbij SV. Brakujące pola uzupełniają się też w kodzie, jak dotąd. */
-var BUILD = "b8f3b4ae99", BUILT = "9.12.2026";
+var BUILD = "5061458c6f", BUILT = "11.12.2026";
 var SV = 1, MIGR = [];
 function parseSt(t) { try { var r = JSON.parse(t || "null"); return r && r.session ? r : null; } catch (e) { return null; } }
 /* Przy pierwszym uruchomieniu nowej wersji zapisuje kopię danych (dwie ostatnie różne), żeby błędna zmiana nie zabrała postępów. */
@@ -1430,9 +1443,28 @@ function viewCel(f) {
   var rows = f === "s" ? strengthRows(p) : f === "h" ? bodyRows() : f === "w" ? endRows(p) : cardioRows(p);
   return '<div class="bar"><button class="back" data-go="plany">' + ICON_BACK + 'Fitness</button></div><div class="sh" style="margin-top:4px"><h1 style="margin:0">' + FOCI[f].name + '</h1><button type="button" class="ghost" style="min-height:40px" data-act="fgedit" data-f="' + f + '">Ustaw</button></div><p class="lead" style="margin-top:6px">' + FOCI[f].short + '</p><div class="gcard">' + rows + '</div>';
 }
+/* „Ruszajmy”: dzień w trakcie, a gdy go nie ma, dzisiejszy niezrobiony dzień aktualnego planu, a potem pierwszy niezrobiony po kolei; pierwsze niezrobione ćwiczenie. */
+var WDN = ["Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"];
+function startTarget() {
+  var p = activePlan(); if (!p || !p.days.length) return null;
+  var days = p.days.filter(function (x) { return x.ex.length; }); if (!days.length) return null;
+  function fin(x) { var s = dayStats(p, x); return s.started ? (s.total > 0 && s.done === s.total) : !!(st.wkDone && st.wkDone[dk(p, x)]); }
+  var today = WDN[new Date().getDay()], d = null, resume = false;
+  days.forEach(function (x) { var s = dayStats(p, x); if (!d && s.started && s.done < s.total) { d = x; resume = true; } });
+  if (!d) d = days.filter(function (x) { return !fin(x) && x.weekday === today; })[0] || days.filter(function (x) { return !fin(x); })[0] || days[0];
+  var k = dk(p, d), i = 0;
+  for (; i < d.ex.length; i++) if (!exDone(d.ex[i], getS(k, i))) break;
+  if (i >= d.ex.length) i = 0;
+  return { hash: k + "-" + (i + 1), day: d.weekday || d.label, ex: d.ex[i].name, resume: resume };
+}
+function goBtn() {
+  var g = startTarget(); if (!g) return "";
+  var sub = (g.resume ? "Kontynuuj: " : "") + g.day + " · " + g.ex;
+  return '<button type="button" class="go" data-go="' + g.hash + '" aria-label="Ruszajmy! ' + esc(g.resume ? "Kontynuuj trening: " : "Zacznij trening: ") + esc(sub) + '"><span class="gt"><b>Ruszajmy<i>!</i><i>!</i><i>!</i></b><small>' + esc(sub) + '</small></span><span class="gp" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.6v14.8a1 1 0 0 0 1.5.86l12-7.4a1 1 0 0 0 0-1.72l-12-7.4A1 1 0 0 0 7 4.6z"/></svg></span></button>';
+}
 function viewHome() {
   var html = BGDECO + '<div class="hero"><div class="bar"><p class="crumb" style="margin-left:0">Twoje postępy</p></div><h1>Fitness</h1><p class="lead">Plany, serie, ciężary i postępy w jednym miejscu.</p>' + THEMEBTN + '</div>';
-  html += demoBar();
+  html += demoBar() + goBtn();
   html += '<div class="sh"><h2>Twoje cele</h2><button type="button" class="ghost" style="min-height:40px" data-act="goaledit">Ustaw</button></div>' + '<p class="wk" style="margin:0 0 10px">Liczy się plan: <b>' + esc((getPlan(activeId()) || {}).name || '') + '</b>' + bmiLine() + '</p>' + viewStats();
   html += '<div class="sh"><h2>Plany treningowe</h2><button type="button" class="ghost" style="min-height:40px" data-go="lista">Wszystkie</button></div><div class="stack">' + planCards() + '</div>';
   html += '<div class="sh"><h2>Przegląd</h2></div>' + homeTiles();
@@ -1694,14 +1726,15 @@ function adjustRest(delta) {
 }
 
 /* ---------- Minigra na przerwie: modlitewnik ---------- */
-var mg = { v: 0, rel: 0, toast: 0, ptr: {}, down: false, reps: 0, armed: false, raf: 0, last: 0, lv: 0, best0: 0, recShown: false };
+var mg = { v: 0, rel: 0, toast: 0, ptr: {}, down: false, reps: 0, armed: false, raf: 0, last: 0, lv: 0, best0: 0, recShown: false, fat: 0, bp: 0, nod: 0, breath: false, bT: 0, sway: 0, act: 0, lastIn: 0 };
 var $mg = document.getElementById("mg");
 var ACHDEF = [];
 /* Ciężar rośnie z poziomem: coraz słabsze unoszenie przy trzymaniu (od poziomu 7 samo trzymanie nie wystarcza, trzeba klikać) i coraz szybsze opadanie. */
 function mgNet(lv) { return 1.0 - 0.145 * lv; }
 function mgFall(lv) { return 1 + 0.165 * lv; }
-/* Kobieta robi przysiady ze sztangą (gryf + talerze), mężczyzna uginanie z hantlami. Mężczyzną jest tylko profil z płcią "m". */
-function mgFem() { return !(st.prof && st.prof.sex === "m"); }
+/* Postać zależy od motywu, nie od profilu: jasny (biało-różowy) = kobieta robi przysiady ze sztangą (gryf + talerze), ciemny (grafitowo-niebieski) = mężczyzna robi uginanie z hantlami.
+   Profil (płeć) służy tylko do liczenia kalorii; przy zmianie płci w profilu motyw ustawia się sam, a przełącznik motywu zmienia postać. */
+function mgFem() { return st.theme !== "dark"; }
 function mgKg(lv) { return String(mgFem() ? 30 + 5 * lv : 5 + 2.5 * lv).replace(".", ","); }
 function mgStore() { st.mg = st.mg || { best: 0, total: 0, rec: 0 }; return st.mg; }
 /* Osiągnięcia minigry: suma powtórzeń, wynik w jednej przerwie, pobite rekordy. Zbiera się je na bieżąco (mgCheck), a animacja nagrody pokazuje się po zamknięciu przerwy. */
@@ -1737,7 +1770,7 @@ function mgCheck() {
 /* Klatki postaci to osobne pliki frames/*.js, po jednym na rozmiar ciężaru (kobieta: f0..f4, mężczyzna: ms, mm, ml), tylko dla płci użytkownika.
    Ładują się na żądanie (pierwszy zestaw po starcie w tle, kolejne z wyprzedzeniem o jeden poziom), a service worker trzyma je w osobnej pamięci
    i nie pobiera ich ponownie przy aktualizacjach aplikacji. Brak zestawu (np. bez sieci) to po prostu lżejszy ciężar, gra działa dalej. */
-var FRV = "7172e85c", FRX = {}, FRQ = {}, FRE = {};
+var FRV = "3499ac5e", FRX = {}, FRQ = {}, FRE = {};
 function frLoad(key, cb) {
   if (FRX[key]) { if (cb) cb(); return; }
   if (FRQ[key]) { if (cb) FRQ[key].push(cb); return; }
@@ -1757,7 +1790,7 @@ var frWt = 0;
 function frWarm() {
   if (navigator.connection && navigator.connection.saveData) return;
   if (!st.prof && frWt++ < 12) { setTimeout(frWarm, 10000); return; } /* nowa osoba: czekaj, aż wybierze profil (płeć), żeby nie pobierać cudzych klatek */
-  var ks = [], i = 0, n = mgFem() ? 5 : 3;
+  var ks = [mgFem() ? "hg" : "hb"], i = 0, n = mgFem() ? 5 : 3; /* najpierw głowy (małe), potem zestawy ciała */
   for (; i < n; i++) ks.push(mgSetKey(i)); /* lista z chwili startu: zmiana płci w trakcie nie miesza nazw */
   (function next() { var k = ks.shift(); if (k) frLoad(k, function () { setTimeout(next, 1200); }); })();
 }
@@ -1788,42 +1821,113 @@ function mgPick(si, k) {
   for (q = si; q >= 0; q--) { l = mgEl.im[mgSetKey(q)]; f = l && l[k]; if (f && f.complete && f.naturalWidth) return f; }
   return null;
 }
+/* ---------- Zmęczenie postaci ----------
+   Ciało to klatki 3D bez głowy, głowa to rysunek z jednego z 6 stanów (od świeżej do wykończonej), doklejony do kości głowy w każdej klatce (FRH, HSP).
+   Z każdym powtórzeniem rośnie zmęczenie F (0 do 1): zmienia się twarz, rośnie rumieniec, oddech przyspiesza, głowa opada i drży, a z czoła spływają krople potu. */
+var HLAD = { f: [0, 2, 6, 11, 17, 24], m: [0, 2, 9, 16, 24] };      /* od ilu powtórzeń obowiązuje kolejny stan */
+var HRED = { f: [0, 0, 0.1, 0.3, 1, 0.6], m: [0, 0, 0, 0.4, 1, 1] }; /* ile rumieńca jest już narysowane w stanie */
+var HPUF = { f: [0, 0, 0, 1, 1, 0], m: [0, 0, 1, 0, 1, 1] };         /* stany z narysowaną parą z ust */
+var HUPD = { f: 1.0, m: 0.93 };
+var mgFx = { drops: [], puffs: [], tint: {}, last: 0, prev: -1, cur: 0, fadeT: 1, sp: 0, pt: 0 };
+function mgFatReset() { mgFx.drops = []; mgFx.puffs = []; mgFx.last = 0; mgFx.prev = -1; mgFx.cur = 0; mgFx.fadeT = 1; mgFx.sp = 0; mgFx.pt = 0; mg.fat = 0; mg.bp = 0; mg.nod = 0; mg.breath = false; mg.bT = 0; mg.sway = 0; mg.act = 0; mg.lastIn = 0; }
+function mgHeadIdx() {
+  var fem = mgFem(), th = fem ? HLAD.f : HLAD.m, L = 0, i;
+  for (i = 0; i < th.length; i++) if (mg.reps >= th[i]) L = i;
+  if (fem) return L;
+  if (L === 0) return 0;
+  if (L === 1) { if (mg.act < 0.35) { mg.breath = false; return 0; } var now = performance.now(), want = mg.down || mg.v > 0.5 && mg.rel < 0.12; if (want !== mg.breath && now - mg.bT > 170) { mg.breath = want; mg.bT = now; } return mg.breath ? 2 : 1; } /* wydech przy wysiłku, wdech przy opuszczaniu */
+  return L + 1;
+}
+/* głowa z rumieńcem: kopia rysunku z czerwonym nalotem tylko na skórze twarzy (nie na włosach i oczach), buforowana w 9 stopniach */
+function mgTinted(key, si, img, st, lv) {
+  if (lv <= 0) return img;
+  var id = key + si + ":" + lv, c = mgFx.tint[id]; if (c) return c;
+  c = document.createElement("canvas"); c.width = img.naturalWidth || img.width; c.height = img.naturalHeight || img.height;
+  var x = c.getContext("2d"); x.drawImage(img, 0, 0);
+  var sp = HSP[key === "hg" ? "f" : "m"][si], U = Math.hypot(sp.ax - sp.bx, sp.ay - sp.by), kx = c.width / sp.w, ky = c.height / sp.h, fx = sp.bx * kx, fy = (sp.by - 0.3 * U) * ky, R = 0.5 * U * kx;
+  var D = x.getImageData(0, 0, c.width, c.height), q = D.data, i, px, py, r, g, b, w, a, dd;
+  for (i = 0; i < q.length; i += 4) {
+    if (q[i + 3] < 20) continue; r = q[i]; g = q[i + 1]; b = q[i + 2];
+    if (!(r > 130 && r - b > 38 && g > b + 8 && r > g + 14)) continue;
+    px = (i / 4) % c.width; py = Math.floor(i / 4 / c.width); dd = Math.hypot(px - fx, py - fy) / R; if (dd >= 1) continue;
+    w = (1 - dd * dd); a = Math.min(0.62, 0.075 * lv) * w;
+    q[i] = r + (236 - r) * a; q[i + 1] = g + (58 - g) * a; q[i + 2] = b + (50 - b) * a;
+  }
+  x.putImageData(D, 0, 0);
+  return (mgFx.tint[id] = c);
+}
+function mgDrop(cx, x, y, r, a) {
+  cx.save(); cx.globalAlpha = a; cx.translate(x, y); cx.fillStyle = "#86CDFF"; cx.strokeStyle = "rgba(255,255,255,.9)"; cx.lineWidth = Math.max(0.6, r * 0.28);
+  cx.beginPath(); cx.moveTo(0, -r * 1.9); cx.quadraticCurveTo(-r * 1.15, r * 0.1, 0, r * 1.05); cx.quadraticCurveTo(r * 1.15, r * 0.1, 0, -r * 1.9); cx.fill(); cx.stroke();
+  cx.globalAlpha = a * 0.9; cx.fillStyle = "#fff"; cx.beginPath(); cx.arc(-r * 0.3, -r * 0.1, Math.max(0.5, r * 0.22), 0, 6.2832); cx.fill(); cx.restore();
+}
+function mgPuff(cx, p) {
+  var k = p.age / p.life, r = p.r * (0.55 + 0.9 * k), a = (1 - k) * (k < 0.15 ? k / 0.15 : 1) * 0.9;
+  var g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); g.addColorStop(0, "rgba(255,255,255," + a.toFixed(3) + ")"); g.addColorStop(0.6, "rgba(246,248,252," + (a * 0.8).toFixed(3) + ")"); g.addColorStop(1, "rgba(236,240,248,0)");
+  cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, r, 0, 6.2832); cx.fill();
+}
 function mgDraw() {
   if (!mgEl) return;
-  var jit = 0;
-  if (mg.lv >= 3 && mg.v > 0.15) { var tn = performance.now(); jit = Math.min(4.8, (mg.lv - 2) * 0.8) * (mg.down ? 1 : 0.45) * (Math.sin(tn / 23) + 0.6 * Math.sin(tn / 37)) * 0.6; }
-  if (mgFem()) { mgDrawF(jit); return; }
-  var v = Math.max(0, Math.min(1, mg.v + jit / 128)), list = mgList(mgSetOf(mg.lv)); if (!list) return;
-  var n = list.length - 1, k = Math.round(v * n);
-  var key = mgLK + k + (mg.lv >= 2 ? ":" + Math.round(mg.v * 6) : "");
-  if (key === mg.key) return; mg.key = key;
-  var cx = mgEl.cx, W = mgEl.cv.width, H = mgEl.cv.height, f = mgPick(mgSetOf(mg.lv), k);
-  cx.clearRect(0, 0, W, H);
-  if (f) cx.drawImage(f, 0, 0, W, H);
-  if (mg.lv >= 2) { /* pot na skroni: rośnie z wysiłkiem */
-    var o = 0.55 + 0.4 * mg.v, y = 96 + 8 * mg.v;
-    cx.save(); cx.globalAlpha = o; cx.translate(221, y); cx.fillStyle = "#7CC8FF"; cx.strokeStyle = "rgba(255,255,255,.85)"; cx.lineWidth = 1.5;
-    cx.beginPath(); cx.moveTo(0, -9); cx.quadraticCurveTo(-6.5, 0, 0, 5.5); cx.quadraticCurveTo(6.5, 0, 0, -9); cx.fill(); cx.stroke(); cx.restore();
-  }
-}
-/* Przysiad: v = 1 to stanie (wyprost), v = 0 to dół. Faza zależy od mg.v, drżenie na wyższych poziomach przesuwa ją o kilka procent. */
-function mgDrawF(jit) {
-  var v = Math.max(0, Math.min(1, mg.v + jit / 128)), k = Math.round((1 - v) * 24), sn = mgSetOf(mg.lv), list = mgList(sn);
-  if (!list) return;
-  var key = mgLK + ":" + k + (mg.lv >= 2 ? ":" + Math.round(mg.v * 6) : "");
-  if (key === mg.key) return; mg.key = key;
-  var cx = mgEl.cx, W = mgEl.cv.width, H = mgEl.cv.height, f = mgPick(sn, k), m = FRM[k];
-  cx.clearRect(0, 0, W, H);
+  var now = performance.now(), dt = Math.min(0.05, (now - (mgFx.last || now)) / 1000); mgFx.last = now;
+  var fem = mgFem(), sx = fem ? "f" : "m", jit = 0;
+  if (mg.lv >= 3 && mg.v > 0.15) { jit = Math.min(4.8, (mg.lv - 2) * 0.8) * (mg.down ? 1 : 0.45) * (Math.sin(now / 23) + 0.6 * Math.sin(now / 37)) * 0.6; }
+  var v = Math.max(0, Math.min(1, mg.v + jit / 128)), sn = mgSetOf(mg.lv), list = mgList(sn); if (!list) return;
+  var k = fem ? Math.round((1 - v) * 24) : Math.round(v * (list.length - 1));
+  var hkey = fem ? "hg" : "hb", hl = mgImgs(hkey); if (!hl) return;
+  var si = mgHeadIdx(), himg = hl[si]; if (!himg || !himg.complete || !himg.naturalWidth) { himg = null; for (var q = si - 1; q >= 0; q--) if (hl[q] && hl[q].complete && hl[q].naturalWidth) { si = q; himg = hl[q]; break; } if (!himg) return; }
+  /* zmęczenie: rośnie z powtórzeniami, płynnie */
+  var target = Math.min(1, mg.reps / 26); mg.fat += (target - mg.fat) * Math.min(1, dt * 2.5); var F = mg.fat;
+  /* oddech i kołysanie tylko podczas gry (trzymanie, klikanie, ruch ramion i krótko po ostatnim dotknięciu); w spoczynku postać stoi spokojnie */
+  var act1 = (mg.down || mg.v > 0.03 || now - mg.lastIn < 1200) ? 1 : 0; mg.act += (act1 - mg.act) * Math.min(1, dt * (act1 ? 9 : 2.2)); if (mg.act < 0.002) mg.act = 0;
+  mg.bp += dt * 6.2832 * (0.5 + 1.2 * F + (mg.down ? 0.35 : 0)) * mg.act; mg.sway += dt * mg.act;
+  mg.nod *= Math.exp(-dt * 7);
+  if (si !== mgFx.cur) { mgFx.prev = mgFx.cur; mgFx.cur = si; mgFx.fadeT = 0; }
+  mgFx.fadeT = Math.min(1, mgFx.fadeT + dt / 0.2);
+  /* układ rysowania jest zawsze 288 x 396 (kotwice głów, krople, para), a płótno ma 2x gęstość (576 x 792), więc ciało jest ostre */
+  var cx = mgEl.cx, W = 288, H = 396, f = mgPick(sn, k), PS = mgEl.cv.width / W;
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, mgEl.cv.width, mgEl.cv.height); cx.setTransform(PS, 0, 0, PS, 0, 0);
   cx.fillStyle = "rgba(40,24,60,.16)"; cx.beginPath(); cx.ellipse(144, 366, 60, 5, 0, 0, 6.2832); cx.fill();
-  if (f) {
-    if (document.documentElement.getAttribute("data-theme") === "dark") { cx.save(); cx.shadowColor = "rgba(175,190,235,.55)"; cx.shadowBlur = 5; cx.drawImage(f, 0, 0, W, H); cx.restore(); } /* jasny obrys, żeby czarne legginsy nie zlewały się z tłem */
-    cx.drawImage(f, 0, 0, W, H);
+  if (f) cx.drawImage(f, 0, 0, W, H);   /* jasny obrys chłopaka (czarne legginsy na ciemnym tle) jest wypalony w klatkach i w rysunkach głów, bez cienia canvasa */
+  /* położenie głowy: kość Head i head_end z tej klatki */
+  var m = fem ? FRH.f[k] : FRH.m, hx = m[0], hy = m[1], ex = m[2], ey = m[3], L = Math.hypot(ex - hx, ey - hy), ang = Math.atan2(ex - hx, -(ey - hy));
+  var br = Math.sin(mg.bp) * mg.act, eff = mg.down ? 1 : 0, ac = mg.act;
+  var droop = F * 0.07 * (0.45 + 0.55 * (1 - Math.min(1, mg.v * 1.2)) + (fem ? 0.0 : 0)) + 0.045 * F * ac * Math.sin(mg.sway * 1.7);   /* głowa opada i chwieje się (tylko w grze) */
+  var shk = F * (0.35 + 0.65 * eff) * (mg.v > 0.12 ? 1 : 0.3) * ac, tx = shk * 0.55 * (Math.sin(now / 21) + 0.7 * Math.sin(now / 33)), ty = shk * 0.45 * (Math.sin(now / 27 + 1) + 0.6 * Math.sin(now / 41));
+  var dx = tx + F * 0.9 * ac * Math.sin(mg.sway * 1.3), dy = ty + (0.35 + F * 0.9) * br * 0.6 + (F * 2.2 + 3.2 * mg.nod) * 0.5;
+  var sc = HUPD[sx] * (1 + 0.007 * (0.4 + F) * br);
+  var Lz = L * sc, hx0 = hx + dx, hy0 = hy + dy, an0 = ang + droop + 0.09 * mg.nod;
+  function head(img, a, idx) {
+    var sp = HSP[sx][idx], s = Lz / Math.hypot(sp.ax - sp.bx, sp.ay - sp.by);
+    var rl = HRED[sx][idx], red = Math.max(0, Math.min(8, Math.round((F - 0.12) / 0.88 * 8 * (1 - rl))));
+    var im = mgTinted(hkey, idx, img, 0, red);
+    cx.save(); cx.translate(hx0, hy0); cx.rotate(an0); cx.globalAlpha = a;
+    cx.drawImage(im, -sp.bx * s, -sp.by * s, sp.w * s, sp.h * s); cx.restore();
   }
-  if (mg.lv >= 2) { /* pot na skroni: rośnie z wysiłkiem */
-    var o = 0.55 + 0.4 * mg.v, y = m[1] + 2 + 5 * mg.v;
-    cx.save(); cx.globalAlpha = o; cx.translate(m[0] + 1, y); cx.scale(0.8, 0.8); cx.fillStyle = "#7CC8FF"; cx.strokeStyle = "rgba(255,255,255,.85)"; cx.lineWidth = 1.5;
-    cx.beginPath(); cx.moveTo(0, -9); cx.quadraticCurveTo(-6.5, 0, 0, 5.5); cx.quadraticCurveTo(6.5, 0, 0, -9); cx.fill(); cx.stroke(); cx.restore();
+  if (mgFx.fadeT < 1 && mgFx.prev >= 0 && hl[mgFx.prev] && hl[mgFx.prev].complete) head(hl[mgFx.prev], 1, mgFx.prev);
+  head(himg, mgFx.fadeT < 1 ? mgFx.fadeT : 1, si);
+  /* układ głowy -> płótno */
+  var ca = Math.cos(an0), sa = Math.sin(an0);
+  function wx(lx, ly) { return hx0 + (lx * ca - ly * sa) * Lz; }
+  function wy(lx, ly) { return hy0 + (lx * sa + ly * ca) * Lz; }
+  /* pot: krople rosną na czole i skroniach, spływają po twarzy i spadają z brody */
+  var rate = F < 0.1 ? 0 : 0.35 + 4.2 * F * (0.6 + 0.4 * eff);
+  mgFx.sp += dt * rate;
+  while (mgFx.sp >= 1) { mgFx.sp -= 1; if (mgFx.drops.length < 12) { var sd = Math.random() < 0.5 ? -1 : 1; mgFx.drops.push({ lx: sd * (0.1 + Math.random() * 0.3), ly: -0.62 + Math.random() * 0.2, ph: 0, age: 0, r: 0.2, vy: 0, wx: 0, wy: 0, grow: 0.5 + Math.random() * 0.7, sd: sd }); } }
+  var rr = Math.max(1.5, Lz * 0.021), i, d;
+  for (i = mgFx.drops.length - 1; i >= 0; i--) {
+    d = mgFx.drops[i]; d.age += dt;
+    if (d.ph === 0) { d.r = Math.min(1, d.age / d.grow); if (d.age > d.grow) d.ph = 1; }
+    else if (d.ph === 1) { d.ly += dt * (0.16 + 0.1 * F); d.lx += d.sd * dt * 0.012; if (d.ly > 0.0 + 0.02 * Math.random() && d.ly > -0.03) { d.ph = 2; d.wx = wx(d.lx * 0.7, 0.02); d.wy = wy(d.lx * 0.7, 0.02); d.vy = 20; d.vx = 0; } }
+    else { d.vy += dt * 420; d.wy += d.vy * dt; d.wx += d.vx * dt; if (d.wy > H + 8) { mgFx.drops.splice(i, 1); continue; } }
+    if (d.ph < 2) { mgDrop(cx, wx(d.lx, d.ly), wy(d.lx, d.ly), rr * (0.45 + 0.55 * d.r), 0.3 + 0.7 * Math.min(1, d.age * 3)); }
+    else mgDrop(cx, d.wx, d.wy, rr * 0.9, Math.max(0, 1 - (d.wy - hy0) / (H * 0.5)));
   }
+  /* para z ust: przy wydechu po każdym powtórzeniu, gdy rysunek nie ma jej już namalowanej */
+  for (i = mgFx.puffs.length - 1; i >= 0; i--) {
+    d = mgFx.puffs[i]; d.age += dt; if (d.age >= d.life) { mgFx.puffs.splice(i, 1); continue; }
+    d.x += d.vx * dt; d.y += d.vy * dt; d.vx *= 0.985; d.vy *= 0.985; mgPuff(cx, d);
+  }
+  if (mgFx.pf) { mgFx.pf = 0; if (!HPUF[sx][si] && F > 0.18) { var n = 2 + Math.round(2 * F), side = fem ? -1 : -1; for (var j = 0; j < n; j++) mgFx.puffs.push({ x: wx(side * (0.09 + 0.04 * j), -0.13), y: wy(side * (0.09 + 0.04 * j), -0.13), vx: side * (22 + 14 * j) * (0.8 + F), vy: -10 - 6 * j, r: Lz * (0.07 + 0.035 * j) * (0.8 + 0.5 * F), age: 0, life: 0.55 + 0.12 * j }); } }
 }
 function mgStats() {
   var s = mgStore();
@@ -1852,7 +1956,7 @@ function mgHint(t) {
 }
 function mgRep() {
   var s = mgStore(), oldLv = mg.lv;
-  mg.armed = false; mg.reps++; s.total = (s.total || 0) + 1;
+  mg.armed = false; mg.reps++; mg.nod = Math.max(mg.nod, 0.4); s.total = (s.total || 0) + 1;
   if (mg.reps > (s.best || 0)) s.best = mg.reps;
   mg.lv = Math.min(8, Math.floor(mg.reps / 5));
   $mg.removeAttribute("data-top");
@@ -1874,13 +1978,13 @@ function mgFrame(now) {
   if (mg.down) { mg.rel = 0; mg.v += up * dt; }
   else { mg.rel += dt; mg.v -= dn * Math.min(1, 0.3 + mg.rel * 2.3) * dt; }
   mg.v = Math.max(0, Math.min(1, mg.v));
-  if (mg.v >= 0.97 && !mg.armed) { mg.armed = true; $mg.setAttribute("data-top", ""); }
+  if (mg.v >= 0.97 && !mg.armed) { mg.armed = true; $mg.setAttribute("data-top", ""); mgFx.pf = 1; mg.nod = Math.max(mg.nod, 0.6); } /* szczyt ruchu: wydech */
   if (mg.armed && mg.v <= 0.12) mgRep();
   mgDraw();
 }
 function mgStart() {
   mgStop();
-  mg.v = 0; mg.ptr = {}; mg.down = false; mg.reps = 0; mg.armed = false; mg.lv = 0; mg.recShown = false; mg.best0 = mgStore().best || 0;
+  mg.v = 0; mg.ptr = {}; mg.down = false; mg.reps = 0; mg.armed = false; mg.lv = 0; mg.recShown = false; mg.best0 = mgStore().best || 0; mgFatReset();
   $mg.removeAttribute("data-top");
   clearTimeout(mg.hintT); mg.hintT = 0; var h = document.getElementById("mg-hint"); h.textContent = "Przytrzymaj lub klikaj. Z każdym poziomem ciężej."; h.style.opacity = "1"; document.getElementById("mg-ach").hidden = true;
   $mg.setAttribute("aria-label", mgFem() ? "Minigra: przytrzymaj albo klikaj, żeby wstawać ze sztangą z przysiadu" : "Minigra: przytrzymaj albo klikaj, żeby uginać ręce z hantlami");
@@ -1894,7 +1998,7 @@ function mgPtr(e, on) {
 }
 mgBuild();
 $mg.addEventListener("pointerdown", function (e) {
-  e.preventDefault(); unlockAudio(); mgPtr(e, true);
+  e.preventDefault(); unlockAudio(); mgPtr(e, true); mg.lastIn = performance.now();
   mg.v = Math.min(1, mg.v + 0.105);
   if (!mg.hintT) document.getElementById("mg-hint").style.opacity = "0";
   try { $mg.setPointerCapture(e.pointerId); } catch (x) {}
@@ -2055,6 +2159,7 @@ function formAct(a, t) {
     var root = document.documentElement; root.classList.add("tsw");
     st.theme = st.theme === "dark" ? "light" : "dark"; save();
     root.setAttribute("data-theme", st.theme);
+    mgFx.tint = {}; frWarm(); /* druga postać: w tle pobierz jej głowę i ciała, żeby od razu (i bez sieci) była w następnej przerwie */
     try { t.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: 600, easing: "cubic-bezier(.3,.7,.3,1)" }); } catch (e) {}
     setTimeout(function () { root.classList.remove("tsw"); }, 450);
     return true;
@@ -2101,7 +2206,7 @@ function formAct(a, t) {
     if (isNaN(ww2) || ww2 < 30 || ww2 > 250) { showErr("Wpisz wagę w kilogramach, od 30 do 250."); return true; }
     if (sex !== "k" && sex !== "m") { showErr("Wybierz płeć."); return true; }
     var prevSex = st.prof && st.prof.sex; if (sex !== prevSex) st.theme = sex === "m" ? "dark" : "light";
-    G().bw = Math.round(ww2 * 10) / 10; st.prof = { h: Math.round(hh), sex: sex }; save(); closeSheet(); render(); return true;
+    G().bw = Math.round(ww2 * 10) / 10; st.prof = { h: Math.round(hh), sex: sex }; save(); closeSheet(); render(); if (sex !== prevSex) frWarm(); return true;
   }
   if (a === "goaledit") { openSheet(goalForm()); return true; }
   if (a === "goalsave") {

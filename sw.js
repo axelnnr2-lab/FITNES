@@ -2,14 +2,14 @@
    - Aplikacja ładuje się najpierw z sieci (zawsze świeża wersja, z pominięciem pamięci podręcznej przeglądarki), a bez sieci z zapisanej kopii.
      Gdy sieć odpowiada wolniej niż 3 s (słaby zasięg na siłowni), od razu startuje zapisana kopia, a świeża wersja dociąga się w tle
      i wchodzi przy najbliższym sprawdzeniu wersji (version.json).
-   - b8f3b4ae99, 71418efa, 7172e85c i 93a49286 wpisuje build_pwa.py (skróty zawartości). Każde wydanie ma więc inny sw.js, przeglądarka sama go instaluje,
+   - 5061458c6f, 71418efa, 3499ac5e i 93a49286 wpisuje build_pwa.py (skróty zawartości). Każde wydanie ma więc inny sw.js, przeglądarka sama go instaluje,
      nowy SW od razu przejmuje stronę (skipWaiting + clients.claim), a stare kopie aplikacji są usuwane.
    - Foldery ocr/ (rozpoznawanie planu ze zdjęcia, ok. 15 MB), frames/ (klatki postaci minigry, kilka MB) i fonts/ (czcionki, ok. 140 KB)
      mają osobne pamięci podręczne: pobierają się raz i zostają między aktualizacjami aplikacji, dopóki te pliki się nie zmienią
-     (zmiana skrótu 71418efa, 7172e85c lub 93a49286).
+     (zmiana skrótu 71418efa, 3499ac5e lub 93a49286).
    - Dane użytkownika leżą w localStorage i tego pliku nie dotyczą. version.json idzie zawsze prosto do sieci. */
-var BUILD = "b8f3b4ae99";
-var CACHE = "fitness-app-" + BUILD, OCRC = "fitness-ocr-71418efa", FRC = "fitness-frames-7172e85c", FNC = "fitness-fonts-93a49286";
+var BUILD = "5061458c6f";
+var CACHE = "fitness-app-" + BUILD, OCRC = "fitness-ocr-71418efa", FRC = "fitness-frames-3499ac5e", FNC = "fitness-fonts-93a49286";
 var SHELL = ["./", "index.html", "manifest.webmanifest", "icon.png", "icon-192.png"];
 var FONTS = ["fonts/figtree-latin.woff2", "fonts/figtree-latin-ext.woff2", "fonts/bricolage-latin.woff2", "fonts/bricolage-latin-ext.woff2"];
 var SLOW = 3000;
