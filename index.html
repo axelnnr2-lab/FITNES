@@ -446,7 +446,7 @@ try { localStorage.removeItem("plany-treningowe-v1"); localStorage.removeItem("p
 /* Wersja aplikacji podmieniana przez build_pwa.py (skrót zawartości i data) oraz wersja schematu danych.
    ZASADA: opublikowanej aplikacji nie zerujemy i nie zmieniamy RKEY. Gdy zmienia się kształt danych, dopisz funkcję do MIGR
    (MIGR[n] przerabia dane z wersji n na n+1, na obiekcie stanu) i podbij SV. Brakujące pola uzupełniają się też w kodzie, jak dotąd. */
-var BUILD = "5061458c6f", BUILT = "11.12.2026";
+var BUILD = "04e7334325", BUILT = "14.12.2026";
 var SV = 1, MIGR = [];
 function parseSt(t) { try { var r = JSON.parse(t || "null"); return r && r.session ? r : null; } catch (e) { return null; } }
 /* Przy pierwszym uruchomieniu nowej wersji zapisuje kopię danych (dwie ostatnie różne), żeby błędna zmiana nie zabrała postępów. */
@@ -2020,6 +2020,24 @@ $sheet.addEventListener("click", function (e) { if (e.target === $sheet) closeSh
 document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$sheet.hidden) closeSheet(); });
 function val(id) { var el = document.getElementById(id); return el ? String(el.value).trim() : ""; }
 function numVal(id, min, max, dflt) { var v = parseInt(val(id), 10); if (isNaN(v)) v = dflt; return Math.max(min, Math.min(max, v)); }
+/* Przerwa wpisana po ludzku: „90”, „90 s”, „3 min”, „3–5 min”, „90–120 s”, „2:30”, „1,5 min”, „1 min 30 s”.
+   Zwraca {sec: górna granica (tyle odlicza minutnik), label: „3–5 min” przy zakresie, inaczej ""} albo null, gdy nie da się odczytać. Bez jednostki: do 10 = minuty, więcej = sekundy. */
+function restParse(t) {
+  var s = String(t == null ? "" : t).toLowerCase().replace(/[–—−‒]/g, "-").replace(/\s+/g, " ").trim(), m;
+  s = s.replace(/^(?:ok\.?|około|okolo|~)\s*/, "");
+  if (!s) return null;
+  if ((m = s.match(/^(\d{1,2}):(\d{2})$/))) { var tt = +m[1] * 60 + +m[2]; return tt > 600 ? null : { sec: tt, label: "" }; }
+  if ((m = s.match(/^(\d{1,2})\s*(?:min[a-ząćęłńóśźż]*|m|')\s*(\d{1,2})\s*(?:sek[a-ząćęłńóśźż]*|sec|s|")?$/))) { var t2 = +m[1] * 60 + +m[2]; return t2 > 600 || +m[2] > 59 ? null : { sec: t2, label: "" }; }
+  var N = "(\\d{1,3}(?:[.,]\\d{1,2})?)", U = "(min[a-ząćęłńóśźż]*|m|'|sek[a-ząćęłńóśźż]*|sec|s|\")?", a, b, u;
+  m = s.match(new RegExp("^" + N + "\\s*(?:-|do)\\s*" + N + "\\s*" + U + "$"));
+  if (m) { a = m[1]; b = m[2]; u = m[3] || ""; }
+  else { m = s.match(new RegExp("^" + N + "\\s*" + U + "$")); if (!m) return null; a = m[1]; b = null; u = m[2] || ""; }
+  var fa = parseFloat(a.replace(",", ".")), fb = b == null ? fa : parseFloat(b.replace(",", ".")), hi = Math.max(fa, fb), lo = Math.min(fa, fb);
+  var isMin = u ? /^(min|m$|')/.test(u) : hi <= 10, k = isMin ? 60 : 1, sec = Math.round(hi * k);
+  if (!(sec >= 0) || sec > 600) return null;
+  var nf = function (x) { return String(x).replace(".", ","); };
+  return { sec: sec, label: b != null && lo !== hi ? nf(lo) + "–" + nf(hi) + (isMin ? " min" : " s") : "" };
+}
 function showErr(m) { var e = document.getElementById("err"); if (e) e.textContent = m; }
 function fld(id, label, v, ph) { return '<label class="fld"><span>' + label + '</span><input id="' + id + '" type="text" value="' + esc(v) + '" placeholder="' + esc(ph || "") + '" autocomplete="off"></label>'; }
 function area(id, label, v, ph) { return '<label class="fld"><span>' + label + '</span><textarea id="' + id + '" placeholder="' + esc(ph || "") + '">' + esc(v) + '</textarea></label>'; }
@@ -2042,6 +2060,10 @@ function dayForm(p, d) {
     '<p class="err" id="err"></p><button type="button" class="primary" data-act="daysave"' + ids + '>' + (d ? "Zapisz" : "Dodaj dzień") + '</button>' +
     (d ? '<button type="button" class="link warn" data-act="daydel"' + ids + '>Usuń dzień</button>' : '') + '<button type="button" class="link" data-act="sheetclose">Anuluj</button>';
 }
+function restFld(ex) {
+  var at = ' data-act="restnum" data-f="f-rest"';
+  return '<div class="fld"><span>Przerwa po serii</span><div class="stp"><button type="button"' + at + ' data-d="-15" aria-label="Mniej">−</button><input id="f-rest" type="text" inputmode="text" autocomplete="off" value="' + esc(restText(ex)) + '" placeholder="np. 90 s albo 3–5 min"><button type="button"' + at + ' data-d="15" aria-label="Więcej">+</button></div><p class="hint" style="margin:6px 0 0;text-align:left">Wpisz sekundy albo minuty, także zakres, np. 90 s, 3 min, 3–5 min. Przy zakresie minutnik odlicza górną granicę.</p></div>';
+}
 function exForm(c, i) {
   var fo = focusOf(c.p, c.d), fd = FOCI[fo];
   var ex = i != null ? c.d.ex[i] : { name: "", mt: fo === "c" ? "k2" : "n", sets: fd.sets || 3, min: fd.min || 10, max: fd.max || 12, u: fd.u || "r", rest: fd.rest != null ? fd.rest : 90, note: "" };
@@ -2051,7 +2073,7 @@ function exForm(c, i) {
     '<div class="two">' + numFld("f-min", "Powtórzenia od", ex.min, 1, 99, 1) + numFld("f-max", "do", ex.max, 1, 99, 1) + '</div>' +
     '<label class="fld"><span>Jednostka</span><select id="f-u">' + UNITS.map(function (u) { return '<option value="' + u[0] + '"' + (u[0] === ex.u ? ' selected' : '') + '>' + u[1] + '</option>'; }).join("") + '</select></label>' +
     mtField(ex.mt, fo === "c") +
-    numFld("f-rest", "Przerwa po serii, w sekundach", ex.rest, 0, 600, 15) + area("f-note", "Uwagi, opcjonalnie", ex.note || "", "np. pauza 1 s na górze") +
+    restFld(ex) + area("f-note", "Uwagi, opcjonalnie", ex.note || "", "np. pauza 1 s na górze") +
     '<p class="err" id="err"></p><button type="button" class="primary" data-act="exsave"' + at + '>' + (i != null ? "Zapisz" : "Dodaj ćwiczenie") + '</button>' +
     (i != null ? '<button type="button" class="link warn" data-act="exdel"' + at + '>Usuń ćwiczenie</button>' : '') + '<button type="button" class="link" data-act="sheetclose">Anuluj</button>';
 }
@@ -2060,6 +2082,11 @@ function formAct(a, t) {
   if (a === "sheetclose") { closeSheet(); return true; }
   if (upAct(a, t)) return true;
   if (updAct(a, t)) return true;
+  if (a === "restnum") {
+    var rl = document.getElementById(t.getAttribute("data-f")), rp = restParse(rl.value);
+    rl.value = Math.max(0, Math.min(600, (rp ? rp.sec : 0) + parseInt(t.getAttribute("data-d"), 10))) + " s";
+    return true;
+  }
   if (a === "num") {
     var el = document.getElementById(t.getAttribute("data-f")), v = parseInt(el.value, 10);
     if (isNaN(v)) v = 0;
@@ -2133,7 +2160,11 @@ function formAct(a, t) {
   if (a === "exsave") {
     c = ctx(t); name = val("f-name"); if (!name) { showErr("Wpisz nazwę ćwiczenia."); return true; }
     var mn = numVal("f-min", 1, 99, 10), mx = Math.max(mn, numVal("f-max", 1, 99, 12));
-    var ex = { name: name, sets: numVal("f-sets", 1, 12, 3), min: mn, max: mx, u: val("f-u") || "r", rest: numVal("f-rest", 0, 600, 90), note: val("f-note"), mt: val("f-mt") || "n" };
+    var rp2 = restParse(val("f-rest")), cardio = (val("f-mt") || "n").charAt(0) === "k" || focusOf(c.p, c.d) === "c";
+    if (!rp2 && !val("f-rest") && cardio) rp2 = { sec: 0, label: "" };
+    if (!rp2) { showErr("Nie rozumiem przerwy. Wpisz np. 90 s, 3 min albo 3–5 min (do 10 minut)."); return true; }
+    var ex = { name: name, sets: numVal("f-sets", 1, 12, 3), min: mn, max: mx, u: val("f-u") || "r", rest: rp2.sec, note: val("f-note"), mt: val("f-mt") || "n" };
+    if (rp2.label) ex.restLabel = rp2.label;
     if (focusOf(c.p, c.d) === "c" && ex.mt.charAt(0) !== "k") ex.mt = "k2";
     if (!isNaN(c.i) && c.d.ex[c.i] && c.d.ex[c.i].id) ex.id = c.d.ex[c.i].id;
     draft = null;
@@ -2267,19 +2298,36 @@ function upBullet(s) {
   if ((m = s.match(/^(?:[A-Da-d]?\d{1,2}[a-d]?[.)]|[eo°©«»¢®])\s+(?=\S)/))) { s = s.slice(m[0].length); b = true; }
   return { s: s, b: b };
 }
+/* Przerwa w linii tekstu, w różnych zapisach: „przerwa 3-5 min”, „przerwa między seriami: 3–5 min”, „odpoczynek ok. 3 min”,
+   „3-5 min przerwy”, „(3-5 min przerwy)”, „przerwa 90 s”, „przerwa 2:30”. Zwraca {s: tekst bez przerwy, sec, label} albo null.
+   „Pauza 1 s na górze” to pauza w ruchu, nie przerwa: trafia do uwag. */
+var UPRN = "(?:ok\\.?\\s*|oko[lł]o\\s*|~\\s*)?\\d{1,3}(?:[.,]\\d{1,2})?(?::\\d{2})?(?:\\s*(?:-|do)\\s*\\d{1,3}(?:[.,]\\d{1,2})?)?",
+  UPRU = "(?:min[a-ząćęłńóśźż]*|m|'|sek[a-ząćęłńóśźż]*|sec|s)",
+  UPRK = "(?:przerw[a-ząćęłńóśźż]*|odpoczyn[a-ząćęłńóśźż]*|odp(?![a-ząćęłńóśźż])|pauz[a-ząćęłńóśźż]*|rest(?![a-ząćęłńóśźż]))",
+  UPRA = new RegExp("(^|[^a-ząćęłńóśźż])(" + UPRK + ")\\.?(?:\\s+(?:mi[eę]dzy\\s+seriami|po\\s+(?:ka[zż]dej\\s+)?serii))?\\s*[:=-]?\\s*(" + UPRN + "(?:\\s*" + UPRU + ")?)(?![a-ząćęłńóśźż0-9])", "i"),
+  UPRB = new RegExp("(^|[^a-ząćęłńóśźż0-9:])(" + UPRN + "\\s*" + UPRU + ")(?![a-ząćęłńóśźż0-9])\\s*\\)?\\s*(" + UPRK + ")(?![a-ząćęłńóśźż])", "i");
+function upRest(s) {
+  var m = s.match(UPRA), num, key, p;
+  if (m) { key = m[2]; num = m[3]; }
+  else if ((m = s.match(UPRB))) { key = m[3]; num = m[2]; }
+  else return null;
+  p = restParse(num.replace(/^(?:ok\.?|oko[lł]o|~)\s*/i, ""));
+  if (!p) return null;
+  var lead = m[1], out = s.replace(m[0], function () { return lead + " "; });
+  if (/^pauz/i.test(key) && p.sec < 10) return { s: out, pause: "Pauza " + num.trim() };
+  return { s: out, sec: p.sec, label: p.label };
+}
 /* Wyciąga liczby z linii: serie × powtórzenia, czas, przerwa, ciężar, uwagi. Reszta tekstu to nazwa ćwiczenia. */
 function upExtract(n) {
-  var r = { sets: 0, min: 0, max: 0, u: "r", rest: 0, kg: "", notes: [], found: false, name: "" }, s = " " + n + " ", m, TU = "(sek\\w*|sec|min\\w*|s)(?![a-ząćęłńóśźż])";
+  var r = { sets: 0, min: 0, max: 0, u: "r", rest: 0, restLabel: "", kg: "", notes: [], found: false, name: "" }, s = " " + n + " ", m, TU = "(sek\\w*|sec|min\\w*|s)(?![a-ząćęłńóśźż])";
   function reps(a, b, tu) {
     r.min = +a; r.max = +(b || a); r.found = true;
     if (tu) r.u = /^min/i.test(tu) ? "min" : "s";
   }
   s = s.replace(/(?:^|\s)(rpe|rir)\s*[:=]?\s*\d+(?:[.,]\d)?(?:-\d+)?/gi, function (x) { r.notes.push(x.trim().toUpperCase()); return " "; });
   s = s.replace(/\btempo\s*[:=]?\s*[\dxX]+(?:[-\/][\dxX]+){1,3}/gi, function (x) { r.notes.push(x.trim()); return " "; });
-  if ((m = s.match(/\b(?:przerwa|przerwy|odpoczynek|odp|pauza|rest)\b\.?\s*[:=]?\s*(\d{1,3})(?:-(\d{1,3}))?\s*(sek\w*|sec|min\w*|m|s|')?(?![a-ząćęłńóśźż])/i))) {
-    var rv = parseInt(m[2] || m[1], 10), ru = (m[3] || "").toLowerCase();
-    r.rest = /^min|^m$/.test(ru) || (!ru && rv <= 5) ? rv * 60 : rv; r.found = true; s = s.replace(m[0], " ");
-  }
+  var rm = upRest(s);
+  if (rm) { s = rm.s; r.found = true; if (rm.pause) r.notes.push(rm.pause); else { r.rest = rm.sec; r.restLabel = rm.label; } }
   if ((m = s.match(/\bna\s+(?:ka[zż]d[aą]\s+)?(nog[ęea]|stron[ęea]|r[ęe]k[ęea])(?![a-ząćęłńóśźż])|\/\s*(nog[ęea]?|str\.?|stron[ęea]|r[ęe]k[ęea]?)(?![a-ząćęłńóśźż])|\b(?:each|per)\s+(leg|side|arm)\b|\bka[zż]d[aą]\s+(nog[ęa]|stron[ęa]|r[ęe]k[ęa])(?![a-ząćęłńóśźż])/i))) {
     r.u = /nog|leg/.test(upFold(m[0])) ? "l" : "st"; s = s.replace(m[0], " ");
   }
@@ -2298,9 +2346,9 @@ function upExtract(n) {
       if (m[2]) reps(m[2], m[3], m[4]);
     }
     if (!r.min && (m = s.match(/(\d{1,3})(?:-(\d{1,3}))?\s*(?:powt[a-ząćęłńóśźż]*|pow\b|reps?|razy)(?![a-ząćęłńóśźż])/i))) { reps(m[1], m[2]); s = s.replace(m[0], " "); }
-    if (!r.min && !r.sets && (m = s.trim().match(/^(.*[A-Za-zĄ-ż)])\s+(\d{1,2})\s+(\d{1,3})(?:-(\d{1,3}))?(?:\s+(\d{1,3})\s*(sek\w*|sec|min\w*|s|')?)?$/)) && +m[2] <= 12) {
+    if (!r.min && !r.sets && (m = s.trim().match(/^(.*[A-Za-zĄ-ż)])\s+(\d{1,2})\s+(\d{1,3})(?:-(\d{1,3}))?(?:\s+(\d{1,3}(?:[.,]\d)?(?:-\d{1,3}(?:[.,]\d)?)?)\s*(sek\w*|sec|min\w*|s|')?)?$/)) && +m[2] <= 12) {
       r.sets = +m[2]; reps(m[3], m[4]);
-      if (m[5] && !r.rest) { var tv = +m[5], tun = (m[6] || "").toLowerCase(); if (/^min/.test(tun) || (!tun && tv <= 5)) r.rest = tv * 60; else if (tv > 12 || tun) r.rest = tv; }
+      if (m[5] && !r.rest) { var tun = (m[6] || "").toLowerCase(), tv = parseFloat(m[5].split("-").pop().replace(",", ".")), tp = (tun || tv <= 5 || tv > 12) ? restParse(m[5] + (tun ? " " + tun : "")) : null; if (tp) { r.rest = tp.sec; r.restLabel = tp.label; } }
       s = " " + m[1] + " ";
     }
     if (!r.min && (m = s.match(new RegExp("(\\d{1,3})(?:-(\\d{1,3}))?\\s*" + TU, "i")))) { reps(m[1], m[2], m[3]); s = s.replace(m[0], " "); }
@@ -2356,7 +2404,7 @@ function upWarmDetail(r) {
   return rg + (un || " powt.");
 }
 function upMake(name, r) {
-  var mt = upMt(name), card = mt.charAt(0) === "k", e = { name: upCap(name).slice(0, 60), mt: mt, sets: 0, min: 0, max: 0, u: r.u, rest: r.rest || null, note: "", def: false };
+  var mt = upMt(name), card = mt.charAt(0) === "k", e = { name: upCap(name).slice(0, 60), mt: mt, sets: 0, min: 0, max: 0, u: r.u, rest: r.rest || null, restLabel: r.restLabel || "", rdef: false, note: "", def: false };
   if (r.min) { e.sets = r.sets || (r.u === "min" ? 1 : 3); e.min = r.min; e.max = r.max || r.min; }
   else if (card) { e.def = true; e.sets = r.sets || 1; e.u = "min"; e.min = 20; e.max = 30; }
   else if (/plank|deska|hollow|wall ?sit|l-?sit/.test(upFold(name))) { e.def = true; e.sets = r.sets || 3; e.u = "s"; e.min = 30; e.max = 45; }
@@ -2445,7 +2493,7 @@ function upParse(text) {
     if (!d.label) d.label = "Dzień " + (k + 1);
     d.focus = upFocus(d);
     var fd = FOCI[d.focus];
-    d.ex.forEach(function (e) { if (e.rest == null) e.rest = e.mt.charAt(0) === "k" ? 0 : (fd && fd.rest != null ? fd.rest : 90); });
+    d.ex.forEach(function (e) { if (e.rest == null) { e.rest = e.mt.charAt(0) === "k" ? 0 : (fd && fd.rest != null ? fd.rest : 90); e.rdef = e.mt.charAt(0) !== "k"; } });
   });
   return plan;
 }
@@ -2624,8 +2672,8 @@ function upDraw() {
       h += '<div class="uprow" data-e="' + ei + '"><div class="uprn"><input class="up-n" type="text" maxlength="60" value="' + esc(e.name) + '" aria-label="Nazwa ćwiczenia"><button type="button" class="uprm" data-act="uprmex" data-d="' + di + '" data-e="' + ei + '" aria-label="Usuń ćwiczenie">✕</button></div>' +
         '<div class="upnum"><label><span class="k">serie</span><input class="up-s" type="text" inputmode="numeric" value="' + e.sets + '"></label>' +
         '<label><span class="k">' + upUnitLab(e.u) + '</span><span class="rng"><input class="up-a" type="text" inputmode="numeric" value="' + e.min + '"><i>–</i><input class="up-b" type="text" inputmode="numeric" value="' + e.max + '"></span></label>' +
-        '<label><span class="k">przerwa, s</span><input class="up-r" type="text" inputmode="numeric" value="' + e.rest + '"></label></div>' +
-        (e.def ? '<p class="uphint">Nie znalazłem serii i powtórzeń, wpisałem typowe.</p>' : '') + (e.note ? '<p class="uphint">' + esc(e.note) + '</p>' : '') + '</div>';
+        '<label><span class="k">przerwa</span><input class="up-r" type="text" inputmode="text" autocomplete="off" value="' + esc(e.restLabel || e.rest + " s") + '"></label></div>' +
+        (e.rdef ? '<p class="uphint">Nie znalazłem przerwy w planie, wpisałem ' + esc(e.rest + " s") + '. Popraw, np. 3–5 min.</p>' : '') + (e.def ? '<p class="uphint">Nie znalazłem serii i powtórzeń, wpisałem typowe.</p>' : '') + (e.note ? '<p class="uphint">' + esc(e.note) + '</p>' : '') + '</div>';
     });
     if (d.warmup.length) h += '<details class="upwarm"><summary>Rozgrzewka (' + d.warmup.length + ')</summary>' + d.warmup.map(function (w) { return '<div class="wrow"><span>' + esc(w[0]) + '</span><span>' + esc(w[1]) + '</span></div>'; }).join("") + '</details>';
     h += '</div>';
@@ -2645,7 +2693,9 @@ function upCollect() {
       var e = d.ex[+re.getAttribute("data-e")]; if (!e) return;
       e.name = re.querySelector(".up-n").value.trim(); e.sets = upNum(re.querySelector(".up-s"), 1, 12, e.sets);
       e.min = upNum(re.querySelector(".up-a"), 1, 99, e.min); e.max = Math.max(e.min, upNum(re.querySelector(".up-b"), 1, 99, e.max));
-      e.rest = upNum(re.querySelector(".up-r"), 0, 600, e.rest || 0); e.def = false;
+      var rin = re.querySelector(".up-r"), rpp = rin ? restParse(rin.value) : null;
+      if (rpp && (rpp.sec !== e.rest || rpp.label !== (e.restLabel || ""))) { e.rest = rpp.sec; e.restLabel = rpp.label; e.rdef = false; }
+      e.def = false;
     });
   });
 }
@@ -2661,7 +2711,9 @@ function upSave() {
     exs.forEach(function (e, ei) {
       var mt = MT[e.mt] ? e.mt : "n";
       if (dd.focus === "c" && mt.charAt(0) !== "k") mt = "k2";
-      out.ex.push({ id: newId("e") + "x" + (k++).toString(36) + ei.toString(36), name: e.name, sets: e.sets, min: e.min, max: e.max, u: e.u, rest: e.rest, note: e.note || "", mt: mt });
+      var o = { id: newId("e") + "x" + (k++).toString(36) + ei.toString(36), name: e.name, sets: e.sets, min: e.min, max: e.max, u: e.u, rest: e.rest, note: e.note || "", mt: mt };
+      if (e.restLabel) o.restLabel = e.restLabel;
+      out.ex.push(o);
     });
     days.push(out);
   });
