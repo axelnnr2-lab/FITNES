@@ -158,6 +158,7 @@ details[open] summary::after{transform:rotate(-135deg)}
 .tbl.prog th:nth-child(n+2),.tbl.prog td:nth-child(n+2){text-align:right;white-space:nowrap}
 .tbl.prog td:first-child{white-space:normal}
 .dm{color:var(--muted);font-size:12px;font-weight:600}
+.inact{opacity:.5;filter:grayscale(1)}details.inact summary{color:var(--muted)}
 .up{color:var(--ok);font-weight:700}
 .dn{color:var(--accent);font-weight:700}
 .sum{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -508,7 +509,7 @@ try { localStorage.removeItem("plany-treningowe-v1"); localStorage.removeItem("p
 /* Wersja aplikacji podmieniana przez build_pwa.py (skrót zawartości i data) oraz wersja schematu danych.
    ZASADA: opublikowanej aplikacji nie zerujemy i nie zmieniamy RKEY. Gdy zmienia się kształt danych, dopisz funkcję do MIGR
    (MIGR[n] przerabia dane z wersji n na n+1, na obiekcie stanu) i podbij SV. Brakujące pola uzupełniają się też w kodzie, jak dotąd. */
-var BUILD = "33389377e5", BUILT = "15.12.2026";
+var BUILD = "41248ba0dd", BUILT = "15.12.2026";
 var SV = 1, MIGR = [];
 function parseSt(t) { try { var r = JSON.parse(t || "null"); return r && r.session ? r : null; } catch (e) { return null; } }
 /* Przy pierwszym uruchomieniu nowej wersji zapisuje kopię danych (dwie ostatnie różne), żeby błędna zmiana nie zabrała postępów. */
@@ -1772,6 +1773,28 @@ function weekRows(k, i) {
   return Object.keys(map).sort().map(function (w) { return { w: w, sets: map[w] }; }).filter(function (r) { return topW(r.sets) != null; });
 }
 
+/* ---------- Zmiana nazwy ćwiczenia = nowa tabela w Progresji ----------
+   archEx przenosi dotychczasową historię ćwiczenia (st.hist, st.last, rekord st.pb, maksimum st.e1) do st.arch jako osobną, nieaktywną tabelę ze starą nazwą.
+   Nowa nazwa zaczyna od zera, więc średnia progresja nie porównuje dwóch różnych ćwiczeń. before = tydzień (RRRR-MM-DD): przenieś tylko tygodnie wcześniejsze
+   (do ręcznego rozdzielenia, gdy nazwę zmieniono przed tą funkcją i widać nagły spadek ciężaru). */
+function archEx(p, d, i, name, before) {
+  var k = dk(p, d), ex = d.ex[i], rows = weekRows(k, i).filter(function (r) { return !before || r.w < before; });
+  if (!rows.length) return false;
+  st.arch = st.arch || [];
+  st.arch.push({ id: newId("a"), name: name, ex: ex.id || "", p: p.id, pn: p.name, d: d.label, u: ex.u, at: ymd(new Date()), split: !!before, rows: JSON.parse(JSON.stringify(rows)) });
+  Object.keys(st.hist || {}).forEach(function (w) { if ((!before || w < before) && st.hist[w] && st.hist[w][k]) delete st.hist[w][k][i]; });
+  if (!before) { if (st.last && st.last[k]) delete st.last[k][i]; if (st.pb && ex.id) delete st.pb[ex.id]; if (st.e1 && ex.id) delete st.e1[ex.id]; }
+  else if (st.e1 && ex.id && st.e1[ex.id]) Object.keys(st.e1[ex.id]).forEach(function (w) { if (w < before) delete st.e1[ex.id][w]; });
+  return true;
+}
+function archHtml(list) {
+  if (!list.length) return "";
+  return '<h2>Nieaktywne</h2><p class="wk" style="margin:-4px 0 10px">Poprzednie nazwy ćwiczeń. Nie liczą się do progresji.</p>' + list.slice().reverse().map(function (a) {
+    var max = Math.max.apply(null, a.rows.map(function (r) { return topW(r.sets) || 0; })) || 1, f = topW(a.rows[0].sets), l = topW(a.rows[a.rows.length - 1].sets);
+    var rows = a.rows.slice().reverse().map(function (r) { var t = topW(r.sets) || 0; return '<div class="wkrow"><span>' + weekName(r.w) + '</span><span class="bar2"><i style="width:' + Math.round(t / max * 100) + '%"></i></span><span><b>' + fmtKg(t) + '</b></span><span class="sub">' + r.sets.map(rr).join(" · ") + unitWord(a.u) + '</span></div>'; }).join("");
+    return '<details class="inact"><summary><span>' + esc(String(a.name).replace(/\s*\(.*\)/, "")) + ' <span class="dm">' + esc(a.d) + ' · stara nazwa</span></span></summary><div class="dbody"><p class="wk" style="margin:0 0 6px">' + fmtKg(f) + ' → ' + fmtKg(l) + ' · zarchiwizowano ' + a.at.split("-").reverse().join(".") + '</p>' + rows + '</div></details>';
+  }).join("");
+}
 function viewProg(p) {
   var items = [], sum = 0, n = 0;
   p.days.forEach(function (d) {
@@ -1782,15 +1805,17 @@ function viewProg(p) {
       var pct = rows.length > 1 && first > 0 ? (last - first) / first * 100 : null;
       if (pct != null) { sum += pct; n++; }
       var ready = lastRow.sets.length >= ex.sets && lastRow.sets.every(function (s) { return rr(s) >= ex.max; });
-      items.push({ d: d, ex: ex, rows: rows, first: first, last: last, pct: pct, ready: ready });
+      items.push({ d: d, ex: ex, i: i, rows: rows, first: first, last: last, pct: pct, ready: ready });
     });
   });
   var html = '<div class="bar"><button class="back" data-go="' + p.id + '">' + ICON_BACK + 'Plan</button></div><h1>Progresja</h1><p class="lead">Ciężary tydzień po tygodniu. Porównanie liczy się z najwyższego ciężaru w danym tygodniu.</p>' + mainGoalCard();
-  if (!items.length) return html + '<div class="empty">Brak zapisanych ciężarów. Wpisuj kilogramy przy seriach, a tutaj pojawi się tabela i zmiana w procentach. Pierwsze porównanie będzie po drugim tygodniu.</div>';
+  var act = p.id === activeId(), arch = (st.arch || []).filter(function (a) { return a.p === p.id; });
+  if (!act) html += '<div class="note" style="margin:0 0 12px">To nie jest aktualny plan, więc jego ćwiczenia są wyszarzone. Podświetlone są tylko ćwiczenia z aktualnego planu.</div>';
+  if (!items.length) return html + archHtml(arch) + '<div class="empty">Brak zapisanych ciężarów. Wpisuj kilogramy przy seriach, a tutaj pojawi się tabela i zmiana w procentach. Pierwsze porównanie będzie po drugim tygodniu.</div>';
   html += '<div class="sum"><div><b>' + items.length + '</b><small>ćwiczeń z ciężarem</small></div><div><b class="' + (n ? cls(sum / n) : "") + '">' + (n ? pctStr(sum / n) : "—") + '</b><small>średnia zmiana od startu</small></div></div>';
   html += '<h2>Najważniejsze</h2><div class="tblwrap"><table class="tbl prog"><tr><th>Ćwiczenie</th><th>Start</th><th>Teraz</th><th>Zmiana</th></tr>';
   items.forEach(function (it) {
-    html += '<tr><td>' + esc(it.ex.name.replace(/\s*\(.*\)/, "")) + ' <span class="dm">' + dayTag(p, it.d) + '</span>' + (it.ready ? '<br><span class="pill ok">Dołóż 2,5 kg</span>' : '') + '</td><td>' + fmtKg(it.first) + '</td><td>' + fmtKg(it.last) + '</td><td class="' + (it.pct != null ? cls(it.pct) : "") + '">' + (it.pct != null ? pctStr(it.pct) : "—") + '</td></tr>';
+    html += '<tr' + (act ? '' : ' class="inact"') + '><td>' + esc(it.ex.name.replace(/\s*\(.*\)/, "")) + ' <span class="dm">' + dayTag(p, it.d) + '</span>' + (it.ready ? '<br><span class="pill ok">Dołóż 2,5 kg</span>' : '') + '</td><td>' + fmtKg(it.first) + '</td><td>' + fmtKg(it.last) + '</td><td class="' + (it.pct != null ? cls(it.pct) : "") + '">' + (it.pct != null ? pctStr(it.pct) : "—") + '</td></tr>';
   });
   html += '</table></div><h2>Tydzień po tygodniu</h2>';
   items.forEach(function (it) {
@@ -1799,8 +1824,10 @@ function viewProg(p) {
       var t = topW(r.sets), ch = prev != null && prev > 0 ? (t - prev) / prev * 100 : null; prev = t;
       rows.push('<div class="wkrow"><span>' + weekName(r.w) + '</span><span class="bar2"><i style="width:' + Math.round(t / max * 100) + '%"></i></span><span><b>' + fmtKg(t) + '</b>' + (ch != null ? ' <span class="' + cls(ch) + '">' + pctStr(ch) + '</span>' : '') + '</span><span class="sub">' + r.sets.map(rr).join(" · ") + unitWord(it.ex.u) + ' · objętość ' + volume(r.sets) + ' kg</span></div>');
     });
-    html += '<details><summary><span>' + esc(it.ex.name.replace(/\s*\(.*\)/, "")) + ' <span class="dm">' + dayTag(p, it.d) + '</span></span></summary><div class="dbody">' + rows.reverse().join("") + '</div></details>';
+    html += '<details' + (act ? '' : ' class="inact"') + '><summary><span>' + esc(it.ex.name.replace(/\s*\(.*\)/, "")) + ' <span class="dm">' + dayTag(p, it.d) + '</span></span></summary><div class="dbody">' + rows.reverse().join("") +
+      '</div></details>';
   });
+  html += archHtml(arch);
   return html + '<p class="lead" style="margin-top:14px">Dołóż 2,5 kg, gdy we wszystkich seriach zrobisz górną liczbę powtórzeń z zakresu.</p>';
 }
 
@@ -2998,6 +3025,7 @@ function formAct(a, t) {
     if (rp2.label) ex.restLabel = rp2.label;
     if (focusOf(c.p, c.d) === "c" && ex.mt.charAt(0) !== "k") ex.mt = "k2";
     if (!isNaN(c.i) && c.d.ex[c.i] && c.d.ex[c.i].id) ex.id = c.d.ex[c.i].id;
+    if (!isNaN(c.i) && c.d.ex[c.i] && c.d.ex[c.i].name.trim().toLowerCase() !== name.trim().toLowerCase()) archEx(c.p, c.d, c.i, c.d.ex[c.i].name);   /* nowa nazwa = nowa tabela w Progresji */
     draft = null;
     if (isNaN(c.i)) { c.d.ex.push(ex); save(); closeSheet(); render(); }
     else { c.d.ex[c.i] = ex; save(); render(); }
