@@ -497,7 +497,7 @@ try { localStorage.removeItem("plany-treningowe-v1"); localStorage.removeItem("p
 /* Wersja aplikacji podmieniana przez build_pwa.py (skrót zawartości i data) oraz wersja schematu danych.
    ZASADA: opublikowanej aplikacji nie zerujemy i nie zmieniamy RKEY. Gdy zmienia się kształt danych, dopisz funkcję do MIGR
    (MIGR[n] przerabia dane z wersji n na n+1, na obiekcie stanu) i podbij SV. Brakujące pola uzupełniają się też w kodzie, jak dotąd. */
-var BUILD = "8035c9bf5d", BUILT = "15.12.2026";
+var BUILD = "dc6f9e28e3", BUILT = "15.12.2026";
 var SV = 1, MIGR = [];
 function parseSt(t) { try { var r = JSON.parse(t || "null"); return r && r.session ? r : null; } catch (e) { return null; } }
 /* Przy pierwszym uruchomieniu nowej wersji zapisuje kopię danych (dwie ostatnie różne), żeby błędna zmiana nie zabrała postępów. */
@@ -667,6 +667,7 @@ function dayWork(p, d) {
 function focusWork(p, f) {
   var b = (fkWeek()[f]) || {}, t = { kcal: b.kcal || 0, min: b.min || 0, reps: b.reps || 0 };
   p.days.forEach(function (d) { if (focusOf(p, d) === f) { var w = dayWork(p, d); t.kcal += w.kcal; t.min += w.min; t.reps += w.reps; } });
+  if (f === "c") { xaList().forEach(function (e) { if (xaWeekOf(e.d) === st.week && xaLv(e.a, e.l)[2] >= 3) { t.min += e.min; t.kcal += e.k || 0; } }); }   /* dodatkowe aktywności liczą się do cardio */
   return t;
 }
 function plannedReps(p, f) {
@@ -699,7 +700,7 @@ function weekKcal() {
   var t = (st.kc && st.kc[st.week]) || 0;
   var ap = getPlan(activeId());
   if (ap) ap.days.forEach(function (d) { t += dayKcal(ap, d).total; });
-  return t;
+  return t + xaSum(st.week).kcal;
 }
 function updKcal() {
   var el = document.getElementById("kc"); if (!el || !draft || !draft.ex) return;
@@ -882,7 +883,7 @@ function viewStats() {
   }
   var sk = streak();
   return '<div class="gcard">' + mainGoalHome() +
-    '<div><div class="gh"><span>Cel tygodnia</span><b>' + runs + ' z ' + g.w + '</b></div><div class="gtrack"><div class="gfill' + (runs >= g.w ? ' ok' : '') + '" style="width:' + wp + '%"></div></div><p>zakończonych treningów · ≈ ' + fmtK(weekKcal()) + ' spalone w tym tygodniu</p></div>' +
+    '<div><div class="gh"><span>Cel tygodnia</span><b>' + runs + ' z ' + g.w + '</b></div><div class="gtrack"><div class="gfill' + (runs >= g.w ? ' ok' : '') + '" style="width:' + wp + '%"></div></div><p>zakończonych treningów · ≈ ' + fmtK(weekKcal()) + ' spalone w tym tygodniu' + (xaSum(st.week).n ? ' (w tym ≈ ' + fmtN(xaSum(st.week).kcal) + ' kcal z dodatkowych aktywności)' : '') + '</p></div>' +
     '<div><div class="gh"><span>Progresja</span><b class="' + (ap.avg != null ? cls(ap.avg) : "") + '">' + (ap.avg == null ? "—" : pctStr(ap.avg)) + '</b></div><div class="gtrack"><div class="gfill' + (pp >= 100 ? ' ok' : '') + '" style="width:' + pp + '%"></div></div><p>' + (ap.avg == null ? 'Wpisuj ciężary przez dwa tygodnie, a pokażę zmianę. Cel: +' + g.p + '%' : 'średnia zmiana ciężarów od startu · cel +' + g.p + '%') + '</p></div>' +
     '<div><div class="gh"><span>Wytrwałość</span><b>' + sk + ' ' + tyg(sk) + '</b></div><div class="cols">' + cols + '</div><p>z rzędu z osiągniętym celem · cel osiągnięty w ' + met + ' z ostatnich 8 tygodni</p></div></div>';
 }
@@ -1334,12 +1335,12 @@ function calcNeed(i) {
 function burnData() {
   var weeks = [], i, past = 0, pruns = 0, pw = 0;
   for (i = 7; i >= 0; i--) {
-    var w = weekYmd(i), k = i === 0 ? weekKcal() : ((st.kc || {})[w] || 0), r = runsOf(w);
+    var w = weekYmd(i), kp = (st.kc || {})[w] || 0, k = i === 0 ? weekKcal() : kp + xaSum(w).kcal, r = runsOf(w);
     weeks.push({ w: w, k: k, r: r });
-    if (i > 0 && r > 0) { past += k; pruns += r; pw++; }
+    if (i > 0 && r > 0) { past += kp; pruns += r; pw++; }
   }
   var cur = weeks[7], sess = pruns ? past / pruns : (cur.r > 0 ? cur.k / cur.r : 0);
-  return { weeks: weeks, cur: cur.k, sess: sess, goal: sess ? sess * G().w : 0, avgWeek: pw ? past / pw : 0, pw: pw, today: (st.kd || {})[ymd(new Date())] || 0 };
+  return { weeks: weeks, cur: cur.k, sess: sess, goal: sess ? sess * G().w : 0, avgWeek: pw ? past / pw : 0, pw: pw, today: ((st.kd || {})[ymd(new Date())] || 0) + xaDay(ymd(new Date())) };
 }
 function calTile() {
   var b = burnData(), n = calcNeed(calIn());
@@ -1458,6 +1459,7 @@ function focusPct(p, f) {
 function homeTiles() {
   var p = activePlan(), t = calTile(), has = {};
   if (p) p.days.forEach(function (d) { has[focusOf(p, d)] = 1; });
+  t += xaTile();
   var as = achStats(); t += tileHtml("osiagniecia", "Osiągnięcia", as.tot ? as.got / as.tot * 100 : 0, as.got + ' z ' + as.tot + ' nagród');
   if (p) FORD.forEach(function (f) { if (has[f]) { var r = focusPct(p, f); t += tileHtml("cel-" + f, FOCI[f].name, r.pct, r.sub); } });
   var ap = p ? avgProgress() : { avg: null };
@@ -1695,6 +1697,7 @@ function render() {
   else if (parts[0] === "lista") html = viewList();
   else if (parts[0] === "osiagniecia") html = viewAch();
   else if (parts[0] === "kalorie") html = viewKal();
+  else if (parts[0] === "aktywnosci") html = viewXa();
   else if (parts[0] === "cel") html = viewCel(parts[1]);
   else html = viewHome();
   $v.innerHTML = html;
@@ -2552,10 +2555,124 @@ function exForm(c, i) {
     '<p class="err" id="err"></p><button type="button" class="primary" data-act="exsave"' + at + '>' + (i != null ? "Zapisz" : "Dodaj ćwiczenie") + '</button>' +
     (i != null ? '<button type="button" class="link warn" data-act="exdel"' + at + '>Usuń ćwiczenie</button>' : '') + '<button type="button" class="link" data-act="sheetclose">Anuluj</button>';
 }
+/* ---------- Dodatkowe aktywności (poza planem): bieganie, rower, basen, sztuki walki i inne ----------
+   Kalorie: kcal = MET × waga ciała (kg) × czas (h), wartości MET z 2024 Adult Compendium of Physical Activities (Herrmann i in., 2024; kod w komentarzu).
+   Wpis: st.xa = [{id, d: "RRRR-MM-DD", a: klucz, l: poziom, min, k: kcal}]. Kalorie liczone przy zapisie (z wagą z tego dnia), więc późniejsza zmiana wagi nie przepisuje historii.
+   Wpis zasila: kalorie tygodnia (cel tygodnia, ekran Kalorie), dzień (st.kd przez xaDay), cel cardio (minuty ruchu i kcal, tylko aktywności od 3 MET, jak liczy WHO). */
+var XA = [
+  ["run", "Bieganie", "trucht, bieg, bieżnia", [["Trucht, własne tempo", "rozmowa jeszcze możliwa", 7.5, 12020], ["ok. 8 km/h", "ok. 7:30 min/km", 8.5, 12030], ["ok. 10 km/h", "ok. 6:00 min/km", 9.3, 12050], ["ok. 11 km/h", "ok. 5:20 min/km", 11.0, 12070], ["ok. 13 km/h", "ok. 4:40 min/km", 12.0, 12090]]],
+  ["bike", "Jazda na rowerze", "rekreacyjnie, szosa, MTB, spinning", [["Spacerowo", "poniżej 16 km/h", 4.0, 1010], ["16–19 km/h", "rekreacyjnie, równo", 6.8, 1020], ["19–22 km/h", "umiarkowany wysiłek", 8.0, 1030], ["22–26 km/h", "szybko", 10.0, 1040], ["Rower górski", "teren, podjazdy", 8.5, 1009], ["Rower stacjonarny, spinning", "zajęcia lub trening", 9.0, 1270]]],
+  ["swim", "Pływanie", "basen, jezioro", [["Rekreacyjnie", "bez liczenia długości", 6.0, 18310], ["Żabka, spokojnie", "", 5.3, 18265], ["Kraul, spokojnie", "", 5.8, 18240], ["Kraul, szybko", "duży wysiłek", 9.8, 18230]]],
+  ["mart", "Sztuki walki", "judo, karate, kickboxing, muay thai, boks", [["Nauka techniki", "wolne tempo, kata, ćwiczenia w parach", 5.3, 15425], ["Trening", "judo, BJJ, karate, kickboxing, taekwondo, muay thai", 10.3, 15430], ["Boks: worek", "", 5.8, 15110], ["Boks: sparing", "", 7.8, 15120]]],
+  ["walk", "Spacer i marsz", "z psem, do pracy, nordic walking", [["Zwykłe tempo", "ok. 4,5–5,5 km/h", 3.8, 17190], ["Szybki marsz", "ok. 5,6–6,3 km/h", 4.8, 17200]]],
+  ["hike", "Wędrówka", "góry, szlak, teren", [["Wędrówka po szlaku", "", 6.0, 17080]]],
+  ["fit", "Zajęcia fitness", "obwodowy, aerobik, zumba, crossfit", [["Trening obwodowy, umiarkowanie", "", 5.0, 2035], ["Trening obwodowy, intensywnie", "np. crossfit, HIIT", 7.5, 2040], ["Zumba", "", 6.5, 2310], ["Aerobik", "", 7.3, 2000]]],
+  ["dance", "Taniec", "towarzyski, nowoczesny, imprezowy", [["Towarzyski, wolny", "", 3.0, 3040], ["Towarzyski, szybki", "", 5.5, 3030], ["Taniec rekreacyjnie", "", 6.0, 3042]]],
+  ["yoga", "Joga, pilates, rozciąganie", "", [["Joga (hatha)", "", 2.3, 2150], ["Pilates", "", 2.8, 2105], ["Rozciąganie", "", 2.3, 2101]]],
+  ["team", "Gry zespołowe", "piłka nożna, siatkówka, koszykówka", [["Siatkówka rekreacyjnie", "", 3.0, 15720], ["Piłka nożna rekreacyjnie", "", 7.0, 15610], ["Piłka nożna, mecz", "", 9.5, 15605], ["Koszykówka", "", 7.5, 15055], ["Piłka ręczna", "", 8.0, 15330]]],
+  ["rack", "Sporty rakietowe", "tenis, badminton, squash", [["Badminton rekreacyjnie", "", 5.5, 15030], ["Tenis, debel", "", 4.5, 15685], ["Tenis, singiel", "", 8.0, 15690], ["Squash", "", 7.3, 15652]]],
+  ["rope", "Skakanka", "", [["Umiarkowane tempo", "100–120 skoków na minutę", 11.8, 15551]]],
+  ["row", "Wioślarz", "ergometr wioślarski", [["Umiarkowanie", "poniżej 100 W", 5.0, 2071], ["Intensywnie", "", 7.3, 2070]]],
+  ["climb", "Wspinaczka", "ścianka, bouldering", [["Ścianka z liną", "", 8.0, 15533], ["Bouldering", "", 8.8, 15534]]],
+  ["skate", "Rolki i łyżwy", "", [["Rolki", "rekreacyjnie", 7.5, 15591], ["Łyżwy", "", 7.0, 19030]]],
+  ["ski", "Narty", "zjazdowe, biegowe", [["Zjazdowe", "umiarkowany wysiłek", 6.3, 19160], ["Biegowe", "umiarkowane tempo", 8.5, 19090]]],
+  ["other", "Inna aktywność", "dowolny ruch", [["Lekko", "oddech prawie bez zmian", 3.0, 0], ["Umiarkowanie", "przyspieszony oddech, można rozmawiać", 5.0, 0], ["Intensywnie", "trudno mówić pełnymi zdaniami", 8.0, 0]]]
+];
+function xaDef(a) { for (var i = 0; i < XA.length; i++) if (XA[i][0] === a) return XA[i]; return XA[XA.length - 1]; }
+function xaLv(a, l) { var L = xaDef(a)[3]; return L[Math.max(0, Math.min(L.length - 1, l | 0))]; }
+function xaList() { st.xa = st.xa || []; return st.xa; }
+function xaWeekOf(d) { return ymd(mondayOf(new Date(d + "T00:00:00"))); }
+function xaSum(w) {
+  var t = { kcal: 0, min: 0, act: 0, n: 0 };
+  xaList().forEach(function (e) { if (xaWeekOf(e.d) !== w) return; t.kcal += e.k || 0; t.min += e.min; t.n++; if (xaLv(e.a, e.l)[2] >= 3) t.act += e.min; });
+  return t;
+}
+function xaDay(d) { var k = 0; xaList().forEach(function (e) { if (e.d === d) k += e.k || 0; }); return k; }
+function xaKcal(a, l, min, bw) { return Math.round(xaLv(a, l)[2] * (bw || G().bw) * min / 60); }
+function xaMin(m) { return m >= 60 ? Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min"; }
+function xaDate(d) { var x = new Date(d + "T00:00:00"), t = ymd(new Date()), y = new Date(); y.setDate(y.getDate() - 1); return d === t ? "dziś" : d === ymd(y) ? "wczoraj" : WDN[x.getDay()].toLowerCase() + ", " + x.getDate() + " " + MON[x.getMonth()]; }
+function xaTile() {
+  var s = xaSum(st.week);
+  return tileHtml("aktywnosci", "Dodatkowe aktywności", s.n ? s.act / 150 * 100 : null, s.n ? xaMin(s.min) + ' · ≈ ' + fmtN(s.kcal) + ' kcal w tym tygodniu' : 'bieganie, rower, basen, sztuki walki i więcej');
+}
+function xaRow(e) {
+  var df = xaDef(e.a), lv = xaLv(e.a, e.l);
+  return '<div class="cw"><div class="card"><div class="main"><div class="t">' + esc(df[1]) + '</div><div class="s">' + esc(lv[0]) + ' · ' + xaMin(e.min) + ' · ' + xaDate(e.d) + '</div></div><span class="pill">≈ ' + fmtN(e.k) + ' kcal</span></div><button type="button" class="pen" data-act="xaedit" data-id="' + esc(e.id) + '" aria-label="Edytuj aktywność">' + ICON_EDIT + '</button></div>';
+}
+function viewXa() {
+  var s = xaSum(st.week), L = xaList().slice().sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : (b.t || 0) - (a.t || 0); });
+  var cur = L.filter(function (e) { return xaWeekOf(e.d) === st.week; }), old = L.filter(function (e) { return xaWeekOf(e.d) !== st.week; }).slice(0, 30);
+  var pct = Math.min(100, Math.round(s.act / 150 * 100)), cols = "", mx = 1, wk = [], i;
+  for (i = 7; i >= 0; i--) { var w = weekYmd(i), k = xaSum(w).kcal; wk.push({ w: w, k: k }); if (k > mx) mx = k; }
+  wk.forEach(function (x, idx) { cols += '<i class="' + (x.k > 0 ? 'has' : '') + (idx === 7 ? ' now' : '') + '" style="height:' + (x.k > 0 ? Math.max(10, Math.round(x.k / mx * 100)) : 8) + '%" title="' + weekName(x.w) + ': ≈ ' + fmtN(x.k) + ' kcal"></i>'; });
+  var h = '<div class="bar"><button class="back" data-go="plany">' + ICON_BACK + 'Fitness</button></div><h1>Dodatkowe aktywności</h1><p class="lead">Ruch poza planem: bieganie, rower, basen, sztuki walki i inne. Kalorie liczę z czasu, intensywności i Twojej wagi, a wynik wpada do celów tygodnia.</p>' +
+    '<button type="button" class="primary" data-act="xanew">' + ICON_PLUS + 'Dodaj aktywność</button>' +
+    '<div class="sh"><h2>Ten tydzień</h2></div><div class="gcard">' +
+    '<div><div class="gh"><span>Minuty ruchu</span><b>' + xaMin(s.min) + '</b></div><div class="gtrack"><div class="gfill' + (pct >= 100 ? ' ok' : '') + '" style="width:' + pct + '%"></div></div><p>' + s.act + ' z 150 min wg WHO (aktywności od umiarkowanej intensywności)</p></div>' +
+    '<div><div class="gh"><span>Spalone</span><b>≈ ' + fmtN(s.kcal) + ' kcal</b></div><p>doliczone do kalorii tygodnia' + (activePlan() && activePlan().days.some(function (d) { return focusOf(activePlan(), d) === "c"; }) ? ' i do celu cardio' : '') + '</p></div>' +
+    '<div><div class="gh"><span>Ostatnie 8 tygodni</span></div><div class="cols">' + cols + '</div><p>spalone w dodatkowych aktywnościach</p></div></div>';
+  h += '<div class="sh"><h2>W tym tygodniu</h2></div><div class="stack">' + (cur.length ? cur.map(xaRow).join("") : '<div class="empty">Nic jeszcze nie dodano. Dotknij „Dodaj aktywność”.</div>') + '</div>';
+  if (old.length) h += '<details style="margin-top:14px"><summary>Wcześniej (' + old.length + ')</summary><div class="dbody stack">' + old.map(xaRow).join("") + '</div></details>';
+  h += '<details style="margin-top:12px"><summary>Skąd te liczby</summary><div class="dbody"><ul>' +
+    '<li>Wzór: kcal = MET × waga ciała (kg) × czas (h). MET to krotność wydatku energii w spoczynku.</li>' +
+    '<li>Wartości MET: 2024 Adult Compendium of Physical Activities (Herrmann i in., Journal of Sport and Health Science, 2024), zbiór pomiarów ponad 1100 aktywności.</li>' +
+    '<li>To szacunek dla przeciętnej osoby dorosłej: realny wydatek może różnić się o 20–30% (kondycja, technika, tętno, przerwy w trakcie).</li>' +
+    '<li>Do 150 minut WHO liczą się aktywności od 3 MET (umiarkowane i intensywne).</li></ul></div></details>';
+  return h;
+}
+function xaLvHtml(a, l) {
+  return xaDef(a)[3].map(function (o, i) { return '<button type="button" class="opt' + (i === l ? ' on' : '') + '" data-act="xalv" data-v="' + i + '"><b>' + esc(o[0]) + '</b><small>' + esc((o[1] ? o[1] + ' · ' : '') + 'MET ' + ns(o[2])) + '</small></button>'; }).join("");
+}
+function xaForm(e) {
+  var a = e ? e.a : "run", l = e ? e.l : 0, min = e ? e.min : 30, d = e ? e.d : ymd(new Date()), lo = new Date(); lo.setDate(lo.getDate() - 56);
+  var grid = XA.map(function (x) { return '<button type="button" class="opt' + (x[0] === a ? ' on' : '') + '" data-act="xapick" data-v="' + x[0] + '"><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></button>'; }).join("");
+  return '<div data-nofocus hidden></div><h1>' + (e ? 'Edytuj aktywność' : 'Dodaj aktywność') + '</h1>' +
+    '<div class="fld"><span>Aktywność</span><div class="optgrid">' + grid + '</div><input type="hidden" id="f-xa" value="' + a + '"></div>' +
+    '<div class="fld"><span>Intensywność</span><div class="optgrid one" id="xalv">' + xaLvHtml(a, l) + '</div><input type="hidden" id="f-xl" value="' + l + '"></div>' +
+    numFld("f-xmin", "Czas, minuty", min, 5, 600, 5) +
+    '<label class="fld"><span>Kiedy</span><input id="f-xd" type="date" min="' + ymd(lo) + '" max="' + ymd(new Date()) + '" value="' + d + '"></label>' +
+    '<div class="bmi" id="xakc"></div><p class="err" id="err"></p><button type="button" class="primary" data-act="xasave"' + (e ? ' data-id="' + esc(e.id) + '"' : '') + '>' + (e ? 'Zapisz' : 'Dodaj') + '</button>' +
+    (e ? '<button type="button" class="link warn" data-act="xadel" data-id="' + esc(e.id) + '">Usuń aktywność</button>' : '') + '<button type="button" class="link" data-act="sheetclose">Anuluj</button>';
+}
+function xaPrev() {
+  var el = document.getElementById("xakc"); if (!el) return;
+  var a = val("f-xa"), l = +val("f-xl") || 0, m = parseInt(val("f-xmin"), 10), lv = xaLv(a, l);
+  el.innerHTML = m > 0 ? '≈ <b>' + fmtN(xaKcal(a, l, m)) + ' kcal</b><br><span style="font-size:13px;color:var(--muted)">MET ' + ns(lv[2]) + ' × ' + ns(G().bw) + ' kg × ' + ns(m / 60, 2) + ' h</span>' : '<span style="color:var(--muted)">Wpisz czas w minutach</span>';
+}
+document.addEventListener("input", function (e) { if (e.target && e.target.id === "f-xmin") xaPrev(); });
+function xaAct(a, t) {
+  var id, L, e, i;
+  if (a === "xanew") { openSheet(xaForm(null)); xaPrev(); return true; }
+  if (a === "xaedit") { id = t.getAttribute("data-id"); e = xaList().filter(function (x) { return x.id === id; })[0]; if (e) { openSheet(xaForm(e)); xaPrev(); } return true; }
+  if (a === "xapick") {
+    document.getElementById("f-xa").value = t.getAttribute("data-v"); document.getElementById("f-xl").value = "0";
+    Array.prototype.forEach.call($sheet.querySelectorAll("[data-act=xapick]"), function (x) { x.classList.toggle("on", x === t); });
+    document.getElementById("xalv").innerHTML = xaLvHtml(t.getAttribute("data-v"), 0); xaPrev(); return true;
+  }
+  if (a === "xalv") {
+    document.getElementById("f-xl").value = t.getAttribute("data-v");
+    Array.prototype.forEach.call($sheet.querySelectorAll("[data-act=xalv]"), function (x) { x.classList.toggle("on", x === t); }); xaPrev(); return true;
+  }
+  if (a === "xasave") {
+    var ak = val("f-xa"), lv = +val("f-xl") || 0, mn = parseInt(val("f-xmin"), 10), d = val("f-xd"), today = ymd(new Date());
+    if (!(mn >= 5 && mn <= 600)) { showErr("Wpisz czas od 5 do 600 minut."); return true; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) d = today;
+    if (d > today) { showErr("Data nie może być z przyszłości."); return true; }
+    L = xaList(); id = t.getAttribute("data-id");
+    var rec = { id: id || newId("x"), d: d, a: ak, l: lv, min: mn, k: xaKcal(ak, lv, mn), t: Date.now() };
+    if (id) { for (i = 0; i < L.length; i++) if (L[i].id === id) { rec.t = L[i].t || rec.t; L[i] = rec; } } else L.push(rec);
+    if (L.length > 1500) L.splice(0, L.length - 1500);
+    save(); closeSheet(); render(); afterAch(); return true;
+  }
+  if (a === "xadel") { t.setAttribute("data-act", "xadel2"); t.textContent = "Kliknij jeszcze raz, żeby usunąć"; return true; }
+  if (a === "xadel2") { id = t.getAttribute("data-id"); st.xa = xaList().filter(function (x) { return x.id !== id; }); save(); closeSheet(); render(); return true; }
+  return false;
+}
 function formAct(a, t) {
   var c, p, did, name;
   if (a === "sheetclose") { closeSheet(); return true; }
   if (upAct(a, t)) return true;
+  if (xaAct(a, t)) return true;
   if (updAct(a, t)) return true;
   if (a === "restnum") {
     var rl = document.getElementById(t.getAttribute("data-f")), rp = restParse(rl.value);
@@ -2573,6 +2690,7 @@ function formAct(a, t) {
     if (isNaN(v)) v = 0;
     el.value = Math.max(parseInt(t.getAttribute("data-min"), 10), Math.min(parseInt(t.getAttribute("data-max"), 10), v + parseInt(t.getAttribute("data-d"), 10)));
     if (/^f-(min|max)$/.test(t.getAttribute("data-f"))) restSugRefresh();
+    if (t.getAttribute("data-f") === "f-xmin") xaPrev();
     return true;
   }
   if (a === "plandel" || a === "daydel" || a === "exdel" || a === "maindel") { t.setAttribute("data-act", a + "2"); t.textContent = "Kliknij jeszcze raz, żeby usunąć"; return true; }
