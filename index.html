@@ -301,6 +301,33 @@ button.maing:active{transform:scale(.99)}
 .mg-st small{display:block;font-size:12px;font-weight:600;color:var(--muted)}
 .mg-st b{font:800 20px/1.15 var(--display)}
 .mg[data-top]>canvas{filter:drop-shadow(0 0 7px var(--ok)) drop-shadow(0 0 2px var(--ok))}
+/* czas w prostokącie (jak „Ruszajmy!!!”) nad minigrą; dotknięcie chowa grę i wrzuca zegar w kole na środek */
+.rbar{position:relative;display:flex;align-items:center;gap:14px;width:100%;flex:none;min-height:84px;padding:12px 16px 12px 20px;border:0;border-radius:14px;background:linear-gradient(135deg,rgba(255,255,255,.2),rgba(0,0,0,.16)),var(--accent);color:var(--accent-ink);text-align:left;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.28);-webkit-tap-highlight-color:transparent;font:inherit;cursor:pointer}
+.rbar::after{content:"";position:absolute;top:-30%;bottom:-30%;left:-40%;width:28%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.34),transparent);transform:skewX(-20deg);animation:gosh 5.5s ease-in-out 1.2s infinite;pointer-events:none}
+.rbar .rt{flex:1;min-width:0;display:block}
+.rbar .rt b{display:block;font:800 40px/1.02 var(--display);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.rbar .rt small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px;font-size:13px;font-weight:600;line-height:1.25;opacity:.92}
+.rbar .rp{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 2px rgba(255,255,255,.4)}
+.rbar .rp svg{width:40px;height:40px;transform:rotate(-90deg)}
+.rbar .rp circle{fill:none;stroke:currentColor;stroke-width:4}
+.rbar .rp .rtrk{opacity:.3}
+.rbar .rp .rarc{stroke-linecap:round;stroke-dasharray:125.66;stroke-dashoffset:0;transition:stroke-dashoffset .3s linear}
+.rbar:active{transform:scale(.985);filter:brightness(.94)}
+.rest.over .rbar{background:linear-gradient(135deg,rgba(255,255,255,.2),rgba(0,0,0,.16)),var(--ok)}
+.rclock{display:none;flex:1 1 auto;min-height:0;flex-direction:column;align-items:center;gap:20px}
+.rclock>:first-child{margin-top:auto}
+.rclock>:last-child{margin-bottom:auto}
+.rest[data-mode="clock"] .rclock{display:flex}
+.rest[data-mode="clock"] .rbar,.rest[data-mode="clock"] .mg,.rest[data-mode="clock"] .mg-st{display:none}
+.rgame{display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:0 22px 0 16px;border:2px solid var(--accent);border-radius:999px;background:var(--accent-soft);color:var(--accent);font:700 16px/1 var(--body);-webkit-tap-highlight-color:transparent;cursor:pointer}
+.rgame svg{width:22px;height:22px;flex:none}
+.rgame:active{transform:scale(.97)}
+.bring{width:min(72vw,40vh,300px)}
+.bring svg{display:block}
+@media (max-height:560px){.rest-in{overflow-y:auto;overflow-x:hidden;padding:2px 0}.rest[data-mode="clock"] .rclock{min-height:min-content;gap:12px}.bring{width:min(36vh,160px)}.rbar{min-height:72px;padding-block:8px}.rbar .rt b{font-size:32px}}
+.bring .count{font-size:clamp(44px,15vw,70px)}
+.rcap{max-width:100%}
+.rcap .next{margin-top:8px}
 </style>
 
 <style>
@@ -361,14 +388,19 @@ button.atile:active{transform:scale(.99)}
 
 <main id="view" aria-live="polite"></main>
 
-<div id="rest" class="rest" role="dialog" aria-modal="true" aria-label="Przerwa między seriami" hidden>
+<div id="rest" class="rest" role="dialog" aria-modal="true" aria-label="Przerwa między seriami" data-mode="game" hidden>
   <div class="rest-in">
-    <div class="rtop">
-      <div class="ring">
+    <button type="button" class="rbar" id="rbar" data-act="rclock" aria-label="Przerwa. Dotknij, żeby pokazać sam zegar">
+      <span class="rt"><b id="rtime" aria-hidden="true">2:00</b><small id="rsub"></small></span>
+      <span class="rp" aria-hidden="true"><svg viewBox="0 0 48 48"><circle class="rtrk" cx="24" cy="24" r="20"/><circle class="rarc" id="rarc" cx="24" cy="24" r="20"/></svg></span>
+    </button>
+    <div class="rclock" id="rclock">
+      <button type="button" class="rgame" id="rgame" data-act="rgame"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.6v14.8a1 1 0 0 0 1.5.86l12-7.4a1 1 0 0 0 0-1.72l-12-7.4A1 1 0 0 0 7 4.6z"/></svg>Zagraj w minigrę</button>
+      <div class="ring bring" id="bring">
         <svg viewBox="0 0 200 200" aria-hidden="true"><circle class="trk" cx="100" cy="100" r="88"/><circle class="arc" id="arc" cx="100" cy="100" r="88"/></svg>
         <div class="count" id="count">2:00</div>
       </div>
-      <div>
+      <div class="rcap" id="rcap">
         <p class="eyebrow" id="restlab">Przerwa</p>
         <p class="next" id="restnext"></p>
       </div>
@@ -392,7 +424,7 @@ button.atile:active{transform:scale(.99)}
 /* Klatki minigry leżą w frames/*.js (m* = hantle, f* = sztanga), ładują się na żądanie: patrz frLoad(). */
 /* Postać kobieca z przysiadem ze sztangą (model 3D z plików Aleksa, render w render3d/): 5 ciężarów x 25 klatek (0 = stoi, 24 = przysiad), pliki frames/f0..f4.js. Ciężar = floor(poziom/2). */
 /* x i y kropli potu na skroni dla każdej klatki */
-var FRH = {"f":[[133.49,73.74,134.15,10.81],[133.49,73.74,134.15,10.82],[133.43,73.84,134.1,10.96],[133.49,74.15,134.16,11.35],[133.55,74.87,134.12,12.2],[133.61,76.18,133.99,13.69],[133.77,78.28,133.91,16.0],[133.93,81.38,133.82,19.36],[133.95,85.46,133.58,23.74],[133.9,90.42,133.3,29.04],[133.8,96.17,132.98,35.16],[133.72,102.63,132.74,42.04],[133.77,109.52,132.64,49.34],[133.8,116.59,132.48,56.83],[133.88,123.7,132.32,64.38],[134.18,130.72,132.49,71.81],[134.61,137.53,132.88,78.99],[134.75,144.21,132.98,86.08],[134.8,150.69,133.02,92.98],[134.84,156.81,133.02,99.54],[134.94,162.35,133.0,105.54],[135.15,166.92,133.02,110.55],[135.35,170.26,132.99,114.24],[135.53,172.29,132.93,116.48],[135.7,172.88,132.89,117.15]],"m":[144.71,86.75,144.71,22.76]};
+var FRH = {"f":[[133.49,73.74,134.15,10.81],[132.94,74.56,133.24,11.69],[132.39,76.12,132.35,13.34],[131.86,78.39,131.5,15.72],[131.33,81.32,130.68,18.79],[130.81,84.87,129.88,22.49],[130.3,88.99,129.11,26.8],[129.8,93.66,128.37,31.66],[129.31,98.81,127.65,37.02],[128.82,104.41,126.97,42.84],[128.36,110.41,126.32,49.07],[127.9,116.74,125.7,55.64],[127.47,123.36,125.11,62.5],[127.05,130.2,124.57,69.57],[126.66,137.18,124.07,76.79],[126.29,144.25,123.61,84.08],[125.96,151.33,123.21,91.37],[125.66,158.35,122.86,98.59],[125.39,165.24,122.57,105.65],[125.17,171.93,122.34,112.49],[125.0,178.35,122.19,119.03],[124.87,184.44,122.11,125.22],[124.81,190.14,122.12,131.0],[124.81,195.43,122.21,136.32],[124.88,200.24,122.39,141.15]],"m":[144.71,86.75,144.71,22.76]};
 var HSP = {"m":[{"w":255,"h":275,"ax":127.5,"ay":17.7,"bx":127.5,"by":253.8},{"w":261,"h":275,"ax":130.5,"ay":17.7,"bx":130.5,"by":253.8},{"w":254,"h":275,"ax":126.9,"ay":17.7,"bx":126.9,"by":253.8},{"w":262,"h":275,"ax":131.1,"ay":17.7,"bx":131.1,"by":253.8},{"w":267,"h":275,"ax":132.6,"ay":17.7,"bx":132.6,"by":253.8},{"w":248,"h":275,"ax":117.0,"ay":17.7,"bx":117.0,"by":253.8}],"f":[{"w":128,"h":144,"ax":65.56,"ay":1.32,"bx":65.56,"by":123.64},{"w":125,"h":144,"ax":65.56,"ay":1.32,"bx":65.56,"by":123.64},{"w":120,"h":144,"ax":66.44,"ay":1.32,"bx":66.44,"by":123.64},{"w":121,"h":144,"ax":65.56,"ay":1.32,"bx":65.56,"by":123.64},{"w":127,"h":144,"ax":65.56,"ay":1.32,"bx":65.56,"by":123.64},{"w":128,"h":144,"ax":65.56,"ay":1.32,"bx":65.56,"by":123.64}]};
 </script>
 
@@ -454,7 +486,7 @@ try { localStorage.removeItem("plany-treningowe-v1"); localStorage.removeItem("p
 /* Wersja aplikacji podmieniana przez build_pwa.py (skrót zawartości i data) oraz wersja schematu danych.
    ZASADA: opublikowanej aplikacji nie zerujemy i nie zmieniamy RKEY. Gdy zmienia się kształt danych, dopisz funkcję do MIGR
    (MIGR[n] przerabia dane z wersji n na n+1, na obiekcie stanu) i podbij SV. Brakujące pola uzupełniają się też w kodzie, jak dotąd. */
-var BUILD = "4a9299d252", BUILT = "15.12.2026";
+var BUILD = "e8be5e37a5", BUILT = "15.12.2026";
 var SV = 1, MIGR = [];
 function parseSt(t) { try { var r = JSON.parse(t || "null"); return r && r.session ? r : null; } catch (e) { return null; } }
 /* Przy pierwszym uruchomieniu nowej wersji zapisuje kopię danych (dwie ostatnie różne), żeby błędna zmiana nie zabrała postępów. */
@@ -1684,8 +1716,8 @@ window.addEventListener("hashchange", function () {
 });
 
 /* ---------- Przerwa ---------- */
-var rest = { end: 0, total: 0, timer: null, over: false };
-var $rest = document.getElementById("rest"), $count = document.getElementById("count"), $arc = document.getElementById("arc");
+var rest = { end: 0, total: 0, timer: null, over: false, mode: "game", busy: false, nl: "", nt: "" };
+var $rest = document.getElementById("rest"), $count = document.getElementById("count"), $arc = document.getElementById("arc"), $rtime = document.getElementById("rtime"), $rbar = document.getElementById("rbar"), $rarc = document.getElementById("rarc");
 var actx = null;
 function unlockAudio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch (e) {} }
 function beep() {
@@ -1700,28 +1732,60 @@ function beep() {
   } catch (e) {}
   try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
 }
+/* napisy przerwy: etykieta, podpis w prostokącie i przycisk „Pomiń / Gotowa” */
+function restPaint() {
+  var lab = rest.over ? "Czas na kolejną serię" : "Przerwa";
+  document.getElementById("restlab").textContent = lab;
+  document.getElementById("skip").textContent = rest.over ? "Gotowa" : "Pomiń przerwę";
+  document.getElementById("rsub").textContent = lab + (rest.nt ? " · " + rest.nl + ": " + rest.nt : "");
+}
 function tick() {
-  var left = Math.max(0, Math.ceil((rest.end - Date.now()) / 1000));
-  $count.textContent = fmt(left);
-  $arc.style.strokeDashoffset = String(552.92 * (1 - Math.min(1, left / rest.total)));
+  var left = Math.max(0, Math.ceil((rest.end - Date.now()) / 1000)), tx = fmt(left), fr = Math.min(1, left / rest.total);
+  $count.textContent = tx; $rtime.textContent = tx; $rbar.setAttribute("aria-label", (rest.over ? "Czas na kolejną serię" : "Przerwa, zostało " + tx) + ". Dotknij, żeby pokazać sam zegar");
+  $arc.style.strokeDashoffset = String(552.92 * (1 - fr)); $rarc.style.strokeDashoffset = String(125.66 * (1 - fr));
   if (left === 0 && !rest.over) {
-    rest.over = true; $rest.classList.add("over");
-    document.getElementById("restlab").textContent = "Czas na kolejną serię";
-    document.getElementById("skip").textContent = "Gotowa";
+    rest.over = true; $rest.classList.add("over"); restPaint();
     beep();
     clearInterval(rest.timer);
   }
 }
 function startRest(sec, nextLabel, nextTitle) {
   clearInterval(rest.timer);
-  rest.total = sec; rest.end = Date.now() + sec * 1000; rest.over = false;
-  $rest.classList.remove("over");
-  document.getElementById("restlab").textContent = "Przerwa";
-  document.getElementById("skip").textContent = "Pomiń przerwę";
+  rest.total = sec; rest.end = Date.now() + sec * 1000; rest.over = false; rest.busy = false; rest.nl = nextLabel; rest.nt = nextTitle;
+  $rest.classList.remove("over"); restPaint();
   document.getElementById("restnext").innerHTML = "<small>" + nextLabel + "</small>" + esc(nextTitle);
+  rest.mode = st.restMode === "clock" ? "clock" : "game"; $rest.setAttribute("data-mode", rest.mode);   /* ostatni wybór: minigra albo sam zegar */
   $rest.hidden = false; tick();
   rest.timer = setInterval(tick, 250);
-  mgStart();
+  mgStart(rest.mode === "clock");
+}
+/* przełącznik minigra / sam zegar: prostokąt z czasem + gra  <->  zegar w kole na środku + przycisk „Zagraj w minigrę” */
+function restRM() { try { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; } }
+function restApply(m) {
+  rest.mode = m; $rest.setAttribute("data-mode", m);
+  if (m === "clock") mgStop(); else if (!$rest.hidden) mgResume();
+}
+function restSwitch(m) {
+  if (rest.mode === m || rest.busy) return;
+  st.restMode = m; save();
+  var rb = document.getElementById("rbar"), br = document.getElementById("bring"), rg = document.getElementById("rgame"), rc = document.getElementById("rcap"), sts = document.querySelector(".mg-st");
+  if (restRM() || !rb.animate) { restApply(m); return; }
+  rest.busy = true;
+  var goClock = m === "clock", leaving = goClock ? [rb, $mg, sts] : [br, rg, rc];
+  var outs = leaving.map(function (el) { return el.animate(goClock ? [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.93)" }] : [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-120px) scale(.3)" }], { duration: goClock ? 170 : 220, easing: "ease-in", fill: "forwards" }); });
+  setTimeout(function () {
+    restApply(m); outs.forEach(function (a) { try { a.cancel(); } catch (e) {} });
+    if (goClock) {
+      br.animate([{ transform: "translateY(-130px) scale(.25)", opacity: 0 }, { transform: "translateY(10px) scale(1.07)", opacity: 1, offset: .6 }, { transform: "translateY(-3px) scale(.985)", opacity: 1, offset: .8 }, { transform: "none", opacity: 1 }], { duration: 560, easing: "cubic-bezier(.22,.8,.3,1)" });
+      rg.animate([{ opacity: 0, transform: "translateY(-14px)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: 160, easing: "ease-out", fill: "backwards" });
+      rc.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 220, easing: "ease-out", fill: "backwards" });
+    } else {
+      rb.animate([{ opacity: 0, transform: "translateY(-18px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "ease-out" });
+      $mg.animate([{ opacity: 0, transform: "scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 280, delay: 60, easing: "ease-out", fill: "backwards" });
+      sts.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 120, easing: "ease-out", fill: "backwards" });
+    }
+    setTimeout(function () { rest.busy = false; }, 340);
+  }, goClock ? 170 : 220);
 }
 function endRest() {
   clearInterval(rest.timer); $rest.hidden = true; mgStop();
@@ -1729,7 +1793,7 @@ function endRest() {
 }
 function adjustRest(delta) {
   if (rest.over && delta < 0) return;
-  if (rest.over) { rest.over = false; $rest.classList.remove("over"); document.getElementById("restlab").textContent = "Przerwa"; document.getElementById("skip").textContent = "Pomiń przerwę"; rest.end = Date.now(); rest.total = 0; clearInterval(rest.timer); rest.timer = setInterval(tick, 250); }
+  if (rest.over) { rest.over = false; $rest.classList.remove("over"); restPaint(); rest.end = Date.now(); rest.total = 0; clearInterval(rest.timer); rest.timer = setInterval(tick, 250); }
   rest.end += delta * 1000; rest.total = Math.max(15, rest.total + delta); tick();
 }
 
@@ -1778,7 +1842,7 @@ function mgCheck() {
 /* Klatki postaci to osobne pliki frames/*.js, po jednym na rozmiar ciężaru (kobieta: f0..f4, mężczyzna: ms, mm, ml), tylko dla płci użytkownika.
    Ładują się na żądanie (pierwszy zestaw po starcie w tle, kolejne z wyprzedzeniem o jeden poziom), a service worker trzyma je w osobnej pamięci
    i nie pobiera ich ponownie przy aktualizacjach aplikacji. Brak zestawu (np. bez sieci) to po prostu lżejszy ciężar, gra działa dalej. */
-var FRV = "3499ac5e", FRX = {}, FRQ = {}, FRE = {};
+var FRV = "eb95ba86", FRX = {}, FRQ = {}, FRE = {};
 function frLoad(key, cb) {
   if (FRX[key]) { if (cb) cb(); return; }
   if (FRQ[key]) { if (cb) FRQ[key].push(cb); return; }
@@ -1990,15 +2054,18 @@ function mgFrame(now) {
   if (mg.armed && mg.v <= 0.12) mgRep();
   mgDraw();
 }
-function mgStart() {
+function mgStart(noLoop) {
   mgStop();
   mg.v = 0; mg.ptr = {}; mg.down = false; mg.reps = 0; mg.armed = false; mg.lv = 0; mg.recShown = false; mg.best0 = mgStore().best || 0; mgFatReset();
   $mg.removeAttribute("data-top");
   clearTimeout(mg.hintT); mg.hintT = 0; var h = document.getElementById("mg-hint"); h.textContent = "Przytrzymaj lub klikaj. Z każdym poziomem ciężej."; h.style.opacity = "1"; document.getElementById("mg-ach").hidden = true;
   $mg.setAttribute("aria-label", mgFem() ? "Minigra: przytrzymaj albo klikaj, żeby wstawać ze sztangą z przysiadu" : "Minigra: przytrzymaj albo klikaj, żeby uginać ręce z hantlami");
-  mg.key = ""; mgStats(); mgDraw();
+  mg.key = ""; mgStats();
+  if (noLoop) return;   /* start przerwy w trybie „sam zegar”: stan gry gotowy, ale pętla rusza dopiero po „Zagraj w minigrę” */
+  mgDraw();
   mg.last = performance.now(); mg.raf = requestAnimationFrame(mgFrame);
 }
+function mgResume() { if (mg.raf) return; mg.key = ""; mg.last = performance.now(); mgDraw(); mg.raf = requestAnimationFrame(mgFrame); }
 function mgStop() { if (mg.raf) cancelAnimationFrame(mg.raf); mg.raf = 0; mg.ptr = {}; mg.down = false; }
 function mgPtr(e, on) {
   if (on) mg.ptr[e.pointerId] = 1; else delete mg.ptr[e.pointerId];
@@ -2977,6 +3044,8 @@ document.addEventListener("click", function (e) {
     cur = Math.max(0, Math.round((cur + (a === "wp" ? 2.5 : -2.5)) * 10) / 10);
     el.value = cur > 0 ? String(cur).replace(".", ",") : ""; updKcal();
   } else if (a === "skip") { endRest(); }
+  else if (a === "rclock") { restSwitch("clock"); }
+  else if (a === "rgame") { restSwitch("game"); }
   else if (a === "rp") { adjustRest(15); }
   else if (a === "rm") { adjustRest(-15); }
 });
