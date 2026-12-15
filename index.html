@@ -497,7 +497,7 @@ try { localStorage.removeItem("plany-treningowe-v1"); localStorage.removeItem("p
 /* Wersja aplikacji podmieniana przez build_pwa.py (skrót zawartości i data) oraz wersja schematu danych.
    ZASADA: opublikowanej aplikacji nie zerujemy i nie zmieniamy RKEY. Gdy zmienia się kształt danych, dopisz funkcję do MIGR
    (MIGR[n] przerabia dane z wersji n na n+1, na obiekcie stanu) i podbij SV. Brakujące pola uzupełniają się też w kodzie, jak dotąd. */
-var BUILD = "dc6f9e28e3", BUILT = "15.12.2026";
+var BUILD = "fa8ff520ca", BUILT = "15.12.2026";
 var SV = 1, MIGR = [];
 function parseSt(t) { try { var r = JSON.parse(t || "null"); return r && r.session ? r : null; } catch (e) { return null; } }
 /* Przy pierwszym uruchomieniu nowej wersji zapisuje kopię danych (dwie ostatnie różne), żeby błędna zmiana nie zabrała postępów. */
@@ -736,7 +736,7 @@ function avgProgress() {
   return { avg: n ? sum / n : null, n: n };
 }
 /* Główny cel: zdanie plus opcjonalna miara (waga ciała, ciężar albo czas w ćwiczeniu z planu) i termin. Postęp liczy się sam z pomiarów i zapisanych treningów. */
-var MGT = [["", "Bez miary", "tylko cel i termin"], ["w", "Waga ciała", "w kg"], ["l", "Ciężar w ćwiczeniu", "w kg"], ["s", "Czas w ćwiczeniu", "np. plank, cardio"]];
+var MGT = [["", "Bez miary", "tylko cel i termin"], ["w", "Waga ciała", "w kg"], ["l", "Ciężar w ćwiczeniu", "w kg"], ["r", "Maksimum (1RM)", "1 powtórzenie, max kg"], ["s", "Czas w ćwiczeniu", "np. plank, cardio"]];
 function unitOf(ex) { return ex.u === "s" ? "s" : ex.u === "min" ? "min" : "powt."; }
 function exShort(ex) { return ex.name.replace(/\s*\(.*\)/, ""); }
 function findEx(id) {
@@ -746,11 +746,11 @@ function findEx(id) {
 }
 /* Najlepszy ciężar (w) i najlepszy wynik w serii (r) z całej historii ćwiczenia i trwającego treningu. */
 function exBests(k, i) {
-  var w = 0, r = 0;
-  function add(sets) { (sets || []).forEach(function (x) { var a = ww(x), b = rr(x); if (a != null && a > w) w = a; if (b > r) r = b; }); }
+  var w = 0, r = 0, m = 0, mw = 0, mr = 0;   /* m = najlepsze maksimum na 1 powtórzenie (seria po 1 powt. wprost, do 10 powt. wzorem Brzyckiego), mw × mr = seria, z której wyszło */
+  function add(sets) { (sets || []).forEach(function (x) { var a = ww(x), b = rr(x), e; if (a != null && a > w) w = a; if (b > r) r = b; e = e1of(a || 0, b); if (e > m) { m = e; mw = a; mr = b; } }); }
   Object.keys(st.hist || {}).forEach(function (wk) { var h = st.hist[wk]; if (h && h[k] && h[k][i]) add(h[k][i]); });
   add(getS(k, i).sets);
-  return { w: w, r: r };
+  return { w: w, r: r, m: Math.round(m * 10) / 10, mw: mw, mr: mr };
 }
 function goalExList(t) {
   var out = [];
@@ -779,11 +779,11 @@ function goalInfo() {
     o.unit = "kg"; o.cur = cur; o.s = s; o.dir = dif > 0.05 ? 1 : dif < -0.05 ? -1 : 0;
     o.reached = o.dir === 0 ? Math.abs(cur - gm.v) <= 0.5 : o.dir > 0 ? cur >= gm.v : cur <= gm.v;
     o.pct = o.dir === 0 ? (o.reached ? 100 : 0) : (cur - s) / dif * 100;
-  } else if (gm.t === "l" || gm.t === "s") {
+  } else if (gm.t === "l" || gm.t === "s" || gm.t === "r") {
     var f = findEx(gm.ex);
     if (!f) { o.missing = true; return o; }
     var b = exBests(f.k, f.i);
-    o.f = f; o.unit = gm.t === "l" ? "kg" : unitOf(f.ex); o.cur = gm.t === "l" ? b.w : b.r;
+    o.f = f; o.b = b; o.unit = gm.t === "s" ? unitOf(f.ex) : "kg"; o.cur = gm.t === "l" ? b.w : gm.t === "r" ? b.m : b.r;
     o.reached = o.cur >= gm.v; o.pct = gm.v > 0 ? o.cur / gm.v * 100 : 0;
   }
   if (o.pct != null && gm.dl && !o.reached && o.days > 0) {
@@ -796,7 +796,7 @@ function goalInfo() {
   return o;
 }
 function goalVt(o, x) { return ns(x) + " " + o.unit; }
-function goalAuto(gm, f) { return (gm.t === "w" ? "Waga " + ns(gm.v) + " kg" : exShort(f.ex) + ": " + ns(gm.v) + " " + (gm.t === "l" ? "kg" : unitOf(f.ex))).slice(0, 80); }
+function goalAuto(gm, f) { return (gm.t === "w" ? "Waga " + ns(gm.v) + " kg" : exShort(f.ex) + ": " + (gm.t === "r" ? "1RM " : "") + ns(gm.v) + " " + (gm.t === "s" ? unitOf(f.ex) : "kg")).slice(0, 80); }
 /* full=false: sam pasek i terminy (do przycisku na ekranie głównym); full=true: też ocena tempa, źródło danych i ostrzeżenia. */
 function goalDetail(o, full) {
   var gm = o.gm, h = "", dlRow = gm.dl ? '<span class="mrow dim"><span>do ' + dlText(gm.dl) + '</span><span>' + daysLeftText(o.days) + '</span></span>' : "";
@@ -816,7 +816,8 @@ function goalDetail(o, full) {
   if (st1) h += '<p class="mh" style="margin-top:8px"><b style="font:700 15px/1.3 var(--body);color:' + (o.reached ? 'var(--ok)' : 'var(--ink)') + '">' + st1 + '</b></p>';
   if (o.pace != null) h += '<p class="mh" style="margin-top:4px">Potrzebne tempo do terminu: ≈ ' + (o.dir < 0 ? "−" : "+") + ns(o.pace, o.pace < 1 ? 2 : 1) + ' ' + o.unit + ' na tydzień.</p>';
   if (o.pct != null) {
-    var src = o.t === "w" ? 'Waga z najnowszego pomiaru (start ' + ns(o.s) + ' kg).' : (o.t === "l" ? 'Liczę z najwyższego ciężaru zapisanego w ćwiczeniu' : 'Liczę z najlepszego wyniku w ćwiczeniu') + ' „' + esc(exShort(o.f.ex)) + '” (' + esc(o.f.p.name) + ', ' + esc(o.f.d.label) + ').';
+    var src = o.t === "w" ? 'Waga z najnowszego pomiaru (start ' + ns(o.s) + ' kg).' : (o.t === "l" ? 'Liczę z najwyższego ciężaru zapisanego w ćwiczeniu' : o.t === "r" ? 'Maksimum na 1 powtórzenie w ćwiczeniu' : 'Liczę z najlepszego wyniku w ćwiczeniu') + ' „' + esc(exShort(o.f.ex)) + '” (' + esc(o.f.p.name) + ', ' + esc(o.f.d.label) + ').' +
+      (o.t === "r" ? (o.b.m ? ' Najlepsza seria: ' + ns(o.b.mw) + ' kg × ' + o.b.mr + (o.b.mr === 1 ? ' (prawdziwe 1 powtórzenie).' : ', z niej szacunek wzorem Brzyckiego (liczę serie do 10 powtórzeń, więc nie musisz robić ryzykownego testu na maksa).') : ' Zapisz serię z ciężarem (do 10 powtórzeń), a policzę maksimum.') : '');
     h += '<p class="mh" style="margin-top:4px;font-size:13px">' + src + '</p>';
   }
   if (o.t === "w") {
@@ -845,7 +846,7 @@ function mainGoalCard() {
 function mainGoalDyn(t, gm) {
   var same = !!gm && t !== "" && gm.t === t;
   if (t === "w") return decFld("f-mv", "Docelowa waga, kg", same ? gm.v : "", "np. 56") + '<p class="hint" style="text-align:left;margin:-6px 0 14px">Aktualną wagę biorę z pomiarów tygodniowych, a bez nich z Twoich danych. Każdy nowy pomiar przesuwa postęp.</p>';
-  if (t !== "l" && t !== "s") return "";
+  if (t !== "l" && t !== "s" && t !== "r") return "";
   var gr = goalExList(t);
   if (!gr.length) return '<div class="note" style="margin:0 0 14px">' + (t === "s" ? 'W planach nie ma ćwiczeń na czas (np. plank albo cardio). Dodaj takie ćwiczenie, a potem wybierz je tutaj.' : 'W planach nie ma jeszcze ćwiczeń z ciężarem. Dodaj ćwiczenie, a potem wybierz je tutaj.') + '</div>';
   var sel = same ? gm.ex : "", opts = "", fu = "";
@@ -853,7 +854,7 @@ function mainGoalDyn(t, gm) {
     opts += '<optgroup label="' + esc(g.label) + '">' + g.items.map(function (it) { var on = it.id === sel; if (!fu || on) fu = it.u; return '<option value="' + it.id + '" data-u="' + it.u + '"' + (on ? ' selected' : '') + '>' + esc(it.name) + '</option>'; }).join("") + '</optgroup>';
   });
   return '<label class="fld"><span>Ćwiczenie z planu</span><select id="f-mex">' + opts + '</select></label>' +
-    '<label class="fld"><span id="f-mvl">' + (t === "l" ? "Docelowy ciężar, kg" : "Docelowy czas, " + fu) + '</span><input id="f-mv" type="text" inputmode="decimal" autocomplete="off" value="' + (same ? String(gm.v).replace(".", ",") : "") + '" placeholder="np. 60"></label>';
+    '<label class="fld"><span id="f-mvl">' + (t === "l" ? "Docelowy ciężar, kg" : t === "r" ? "Docelowe maksimum na 1 powtórzenie, kg" : "Docelowy czas, " + fu) + '</span><input id="f-mv" type="text" inputmode="decimal" autocomplete="off" value="' + (same ? String(gm.v).replace(".", ",") : "") + '" placeholder="np. 60"></label>';
 }
 function mainGoalForm() {
   var gm = G().gm || {}, t = gm.t || "", m = G().main || "";
@@ -2702,12 +2703,12 @@ function formAct(a, t) {
   }
   if (a === "mgdlclear") { document.getElementById("f-mdl").value = ""; return true; }
   if (a === "maingsave") {
-    var g0 = G(), old = g0.gm || null, txt = val("f-main").replace(/\s+/g, " ").slice(0, 80), mtp = val("f-mt"), dl = val("f-mdl"), today = ymd(new Date()), gm = { t: mtp === "w" || mtp === "l" || mtp === "s" ? mtp : "" }, fx = null;
+    var g0 = G(), old = g0.gm || null, txt = val("f-main").replace(/\s+/g, " ").slice(0, 80), mtp = val("f-mt"), dl = val("f-mdl"), today = ymd(new Date()), gm = { t: mtp === "w" || mtp === "l" || mtp === "s" || mtp === "r" ? mtp : "" }, fx = null;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dl)) dl = "";
     if (dl && dl < today && !(old && old.dl === dl)) { showErr("Termin musi być dzisiaj albo później."); return true; }
     if (gm.t) {
       var nv = numIn("f-mv");
-      if (isNaN(nv) || nv <= 0) { showErr(gm.t === "w" ? "Wpisz docelową wagę." : gm.t === "l" ? "Wpisz docelowy ciężar." : "Wpisz docelowy czas."); return true; }
+      if (isNaN(nv) || nv <= 0) { showErr(gm.t === "w" ? "Wpisz docelową wagę." : gm.t === "l" || gm.t === "r" ? "Wpisz docelowy ciężar." : "Wpisz docelowy czas."); return true; }
       if (gm.t === "w" && (nv < 30 || nv > 250)) { showErr("Wpisz wagę od 30 do 250 kg."); return true; }
       if (nv > 9999) { showErr("Ta wartość jest za duża."); return true; }
       if (gm.t !== "w") { gm.ex = val("f-mex"); fx = findEx(gm.ex); if (!fx) { showErr("Wybierz ćwiczenie z planu."); return true; } }
