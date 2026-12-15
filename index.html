@@ -45,10 +45,12 @@ input,textarea,select{-webkit-user-select:text;user-select:text}
 #view{max-width:560px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px max(32px,env(safe-area-inset-bottom))}
 .bar{display:flex;align-items:center;gap:12px;min-height:44px;margin-bottom:8px}
 .back{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 14px 0 8px;border:0;border-radius:22px;background:transparent;color:var(--accent);font-weight:600}
-.back svg{width:20px;height:20px;flex:none}
+.back svg{flex:none;box-sizing:border-box;width:30px;height:30px;padding:5px;margin-right:4px;border:1.5px solid currentColor;border-radius:9px;background:var(--accent-soft)}
+.back:active svg{background:var(--accent);color:var(--accent-ink)}
 .bar .home2{padding-right:10px;margin-right:-8px}
-.bar .home2+.back{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.bar .home2~.crumb{white-space:nowrap}
+.bar .home2,.bar .home2+.back{flex:none;white-space:nowrap}
+.bar .home2~.crumb{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media (max-width:360px){.bar .home2,.bar .home2+.back{padding:0 6px 0 2px}.bar .home2~.crumb{font-size:12px}}
 .crumb{margin:0 0 0 auto;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
 h1{font:800 32px/1.08 var(--display);letter-spacing:-.01em;margin:4px 0 6px;text-wrap:balance}
 h2{font:600 13px/1.2 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:28px 0 10px}
@@ -502,7 +504,7 @@ try { localStorage.removeItem("plany-treningowe-v1"); localStorage.removeItem("p
 /* Wersja aplikacji podmieniana przez build_pwa.py (skrót zawartości i data) oraz wersja schematu danych.
    ZASADA: opublikowanej aplikacji nie zerujemy i nie zmieniamy RKEY. Gdy zmienia się kształt danych, dopisz funkcję do MIGR
    (MIGR[n] przerabia dane z wersji n na n+1, na obiekcie stanu) i podbij SV. Brakujące pola uzupełniają się też w kodzie, jak dotąd. */
-var BUILD = "dac05d0dfe", BUILT = "15.12.2026";
+var BUILD = "a3aa7057a8", BUILT = "15.12.2026";
 var SV = 1, MIGR = [];
 function parseSt(t) { try { var r = JSON.parse(t || "null"); return r && r.session ? r : null; } catch (e) { return null; } }
 /* Przy pierwszym uruchomieniu nowej wersji zapisuje kopię danych (dwie ostatnie różne), żeby błędna zmiana nie zabrała postępów. */
