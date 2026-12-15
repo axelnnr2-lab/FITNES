@@ -499,7 +499,7 @@ try { localStorage.removeItem("plany-treningowe-v1"); localStorage.removeItem("p
 /* Wersja aplikacji podmieniana przez build_pwa.py (skrót zawartości i data) oraz wersja schematu danych.
    ZASADA: opublikowanej aplikacji nie zerujemy i nie zmieniamy RKEY. Gdy zmienia się kształt danych, dopisz funkcję do MIGR
    (MIGR[n] przerabia dane z wersji n na n+1, na obiekcie stanu) i podbij SV. Brakujące pola uzupełniają się też w kodzie, jak dotąd. */
-var BUILD = "5175e71d38", BUILT = "15.12.2026";
+var BUILD = "892b771008", BUILT = "15.12.2026";
 var SV = 1, MIGR = [];
 function parseSt(t) { try { var r = JSON.parse(t || "null"); return r && r.session ? r : null; } catch (e) { return null; } }
 /* Przy pierwszym uruchomieniu nowej wersji zapisuje kopię danych (dwie ostatnie różne), żeby błędna zmiana nie zabrała postępów. */
@@ -932,7 +932,7 @@ function mainGoalDyn(t, gm) {
 }
 function goalTryBtn(o, sty) {
   if (!o || o.t !== "r" || !o.ready || o.reached || o.cool || o.gm.done) return "";
-  return '<button type="button" class="primary" style="' + sty + '" data-act="gtry">Podejmij próbę: ' + goalVt(o, o.v) + ' na 1 powtórzenie</button>';
+  return '<button type="button" class="primary" style="' + sty + '" data-act="gtry">Podejmij próbę: ' + goalVt(o, o.v) + ' × 1</button>';
 }
 function gTryForm() {
   var o = goalInfo(); if (!o) return "";
