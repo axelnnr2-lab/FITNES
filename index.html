@@ -300,8 +300,7 @@ button.maing:active{transform:scale(.99)}
 .mg-pick button{display:grid;place-items:center;width:38px;height:32px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mg-pick button svg{width:20px;height:20px}
 .mg-pick button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
-.mg-pick #mg-vb{display:none;font:800 15px/1 var(--display)}
-.mg[data-game="ball"] .mg-pick #mg-vb{display:grid}
+
 .mg[data-game="ball"] .mg-pop{top:22%;left:12px;right:12px;text-align:center}
 .mg-lv .gi{width:14px;height:14px;margin-right:6px;vertical-align:-2px}
 .mg-st{display:flex;gap:8px}
@@ -419,7 +418,6 @@ button.atile:active{transform:scale(.99)}
       <div class="mg-pick" id="mg-pick" role="group" aria-label="Wybór minigry">
         <button type="button" data-act="mgpick" data-g="lift" aria-pressed="true" aria-label="Minigra z ciężarami"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="1.5" y="9" width="2.6" height="6" rx="1"/><rect x="4.6" y="6.5" width="3" height="11" rx="1.2"/><rect x="7.6" y="10.8" width="8.8" height="2.4"/><rect x="16.4" y="6.5" width="3" height="11" rx="1.2"/><rect x="19.9" y="9" width="2.6" height="6" rx="1"/></svg></button>
         <button type="button" data-act="mgpick" data-g="ball" aria-pressed="false" aria-label="Minigra koszykówka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 2.8v18.4M2.8 12h18.4M5.2 5.2c3.3 3.2 3.3 10.4 0 13.6M18.8 5.2c-3.3 3.2-3.3 10.4 0 13.6"/></svg></button>
-        <button type="button" id="mg-vb" data-act="mgvar" aria-pressed="false" aria-label="Widok koszykówki: z boku. Dotknij, żeby zmienić">A</button>
       </div>
       <div class="mg-pop" id="mg-pop"></div>
       <p class="mg-hint" id="mg-hint">Przytrzymaj lub klikaj. Z każdym poziomem ciężej.</p>
@@ -499,7 +497,7 @@ try { localStorage.removeItem("plany-treningowe-v1"); localStorage.removeItem("p
 /* Wersja aplikacji podmieniana przez build_pwa.py (skrót zawartości i data) oraz wersja schematu danych.
    ZASADA: opublikowanej aplikacji nie zerujemy i nie zmieniamy RKEY. Gdy zmienia się kształt danych, dopisz funkcję do MIGR
    (MIGR[n] przerabia dane z wersji n na n+1, na obiekcie stanu) i podbij SV. Brakujące pola uzupełniają się też w kodzie, jak dotąd. */
-var BUILD = "c1f8c79aa6", BUILT = "15.12.2026";
+var BUILD = "64993382cd", BUILT = "15.12.2026";
 var SV = 1, MIGR = [];
 function parseSt(t) { try { var r = JSON.parse(t || "null"); return r && r.session ? r : null; } catch (e) { return null; } }
 /* Przy pierwszym uruchomieniu nowej wersji zapisuje kopię danych (dwie ostatnie różne), żeby błędna zmiana nie zabrała postępów. */
@@ -2037,7 +2035,7 @@ function mgStats() {
   document.getElementById("mg-now").textContent = ball ? bb.pts : mg.reps;
   document.getElementById("mg-best").textContent = s.best || 0;
   document.getElementById("mg-tot").textContent = s.total || 0;
-  document.getElementById("mg-lv").innerHTML = ball ? GI_BALL + "Poziom " + (bb.lv + 1) + " · " + "ABC".charAt(bbV()) : GI_DB + "Poziom " + (mg.lv + 1) + " · " + mgKg(mg.lv) + " kg";
+  document.getElementById("mg-lv").innerHTML = ball ? GI_BALL + "Poziom " + (bb.lv + 1) : GI_DB + "Poziom " + (mg.lv + 1) + " · " + mgKg(mg.lv) + " kg";
 }
 function mgPop(txt) {
   var el = document.getElementById("mg-pop"); el.textContent = txt;
@@ -2093,7 +2091,7 @@ function mgStart(noLoop) {
   if (ball) { bbStart(); bb.fit = 1; }
   else { mg.v = 0; mg.ptr = {}; mg.down = false; mg.reps = 0; mg.armed = false; mg.lv = 0; mg.recShown = false; mg.best0 = mgStore().best || 0; mgFatReset(); }
   $mg.removeAttribute("data-top");
-  clearTimeout(mg.hintT); mg.hintT = 0; var h = document.getElementById("mg-hint"); h.textContent = ball ? "Chwyć piłkę, przeciągnij w dół i puść. Przycisk A, B, C zmienia widok." : "Przytrzymaj lub klikaj. Z każdym poziomem ciężej."; h.style.opacity = "1"; document.getElementById("mg-ach").hidden = true;
+  clearTimeout(mg.hintT); mg.hintT = 0; var h = document.getElementById("mg-hint"); h.textContent = ball ? "Chwyć piłkę, przeciągnij w dół i puść." : "Przytrzymaj lub klikaj. Z każdym poziomem ciężej."; h.style.opacity = "1"; document.getElementById("mg-ach").hidden = true;
   $mg.setAttribute("aria-label", ball ? "Minigra koszykówka: przeciągnij piłkę palcem w dół i puść, żeby rzucić do kosza" : mgFem() ? "Minigra: przytrzymaj albo klikaj, żeby wstawać ze sztangą z przysiadu" : "Minigra: przytrzymaj albo klikaj, żeby uginać ręce z hantlami");
   mg.key = ""; mgStats();
   if (noLoop) return;   /* start przerwy w trybie „sam zegar”: stan gry gotowy, ale pętla rusza dopiero po „Zagraj w minigrę” */
@@ -2129,7 +2127,7 @@ var bbC = { th: "" };
 var GI_DB = '<svg class="gi" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="1.5" y="9" width="2.6" height="6" rx="1"/><rect x="4.6" y="6.5" width="3" height="11" rx="1.2"/><rect x="7.6" y="10.8" width="8.8" height="2.4"/><rect x="16.4" y="6.5" width="3" height="11" rx="1.2"/><rect x="19.9" y="9" width="2.6" height="6" rx="1"/></svg>';
 var GI_BALL = '<svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 2.8v18.4M2.8 12h18.4M5.2 5.2c3.3 3.2 3.3 10.4 0 13.6M18.8 5.2c-3.3 3.2-3.3 10.4 0 13.6"/></svg>';
 function bbOn() { return st.mgGame === "ball"; }
-function bbV() { var v = st.bbv | 0; return v < 0 || v > 2 ? 0 : v; }
+function bbV() { return 1; }   /* zostaje tylko widok B (zza pleców); A i C wyłączone 15.12.2026 */
 function bbStore() { var s = st.bb = st.bb || {}; s.total = s.total || 0; s.best = s.best || 0; s.rec = s.rec || 0; s.sw = s.sw || 0; s.str = s.str || 0; s.lvm = s.lvm || 0; return s; }
 function bbCols() {
   var th = st.theme === "dark" ? "dark" : "light"; if (bbC.th === th) return bbC;
@@ -2309,7 +2307,8 @@ function bbDots(cx, c, L) {
   var d = bbPreview(L), i, p, rr;
   for (i = 0; i < d.length; i++) {
     p = bbP(d[i][0], d[i][1], d[i][2]); rr = Math.max(1.3, Math.min(3.4, p[2] * 0.06));
-    cx.fillStyle = bbRGBA(c.ink, 0.75 - 0.5 * i / d.length); cx.beginPath(); cx.arc(p[0], p[1], rr, 0, 6.2832); cx.fill();
+    cx.globalAlpha = 1 - 0.55 * i / d.length; cx.beginPath(); cx.arc(p[0], p[1], rr + 0.6, 0, 6.2832);
+    cx.fillStyle = c.dark ? "#39F28A" : "#00A6C8"; cx.fill(); cx.lineWidth = 1; cx.strokeStyle = c.dark ? "rgba(10,30,20,.85)" : "#FFFFFF"; cx.stroke(); cx.globalAlpha = 1;
   }
 }
 function bbShadow(cx, c, b) {
@@ -3392,7 +3391,7 @@ document.addEventListener("click", function (e) {
   else if (a === "rclock") { restSwitch("clock"); }
   else if (a === "rgame") { restSwitch("game"); }
   else if (a === "mgpick") { mgSetGame(t.getAttribute("data-g")); }
-  else if (a === "mgvar") { bbSetVar(bbV() + 1); }
+  
   else if (a === "rp") { adjustRest(15); }
   else if (a === "rm") { adjustRest(-15); }
 });
