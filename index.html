@@ -509,7 +509,7 @@ try { localStorage.removeItem("plany-treningowe-v1"); localStorage.removeItem("p
 /* Wersja aplikacji podmieniana przez build_pwa.py (skrót zawartości i data) oraz wersja schematu danych.
    ZASADA: opublikowanej aplikacji nie zerujemy i nie zmieniamy RKEY. Gdy zmienia się kształt danych, dopisz funkcję do MIGR
    (MIGR[n] przerabia dane z wersji n na n+1, na obiekcie stanu) i podbij SV. Brakujące pola uzupełniają się też w kodzie, jak dotąd. */
-var BUILD = "41248ba0dd", BUILT = "15.12.2026";
+var BUILD = "3dd159f2e8", BUILT = "15.12.2026";
 var SV = 1, MIGR = [];
 function parseSt(t) { try { var r = JSON.parse(t || "null"); return r && r.session ? r : null; } catch (e) { return null; } }
 /* Przy pierwszym uruchomieniu nowej wersji zapisuje kopię danych (dwie ostatnie różne), żeby błędna zmiana nie zabrała postępów. */
@@ -1787,6 +1787,42 @@ function archEx(p, d, i, name, before) {
   else if (st.e1 && ex.id && st.e1[ex.id]) Object.keys(st.e1[ex.id]).forEach(function (w) { if (w < before) delete st.e1[ex.id][w]; });
   return true;
 }
+/* ---------- Kiedy i ile dołożyć ciężaru (podwójna progresja) ----------
+   Zalecenie ACSM 2009: zwiększ obciążenie o 2–10%, gdy przez dwie kolejne sesje robisz zaplanowane serie w górnej granicy powtórzeń (lub ponad).
+   Tu: dwa ostatnie treningi tego ćwiczenia z tym samym ciężarem i wszystkie serie ≥ górna granica → dokładamy.
+   Skok procentowy wg rodzaju ćwiczenia (mt): nogi i pośladki 5%, góra ciała 3%, małe partie i core 2%. Zaokrąglenie do realnego kroku sprzętu
+   (sztanga 2,5 kg, hantle 1 kg, kettlebell 4 kg, maszyna lub wyciąg 2,5 kg), co najmniej jeden krok. Gdy najmniejszy krok to ponad 10% ciężaru,
+   zamiast ciężaru proponujemy dołożyć powtórzenie (najpierw wyjdź ponad zakres). */
+function progStep(ex) {
+  var f = upFold(ex.name);
+  if (/hantl|dumbbell/.test(f)) return { s: 1, eq: "hantle" };
+  if (/kettl|odwazn/.test(f)) return { s: 4, eq: "kettlebell" };
+  if (/maszyn|wyciag|suwnic|leg ?press|linka|lina|bram/.test(f)) return { s: 2.5, eq: "maszyna" };
+  return { s: 2.5, eq: "sztanga" };
+}
+function progSug(k, i, ex) {
+  if (ex.u === "s" || ex.u === "min") return null;
+  var rows = weekRows(k, i), n = rows.length; if (!n) return null;
+  var top = function (r) { return r.sets.length >= ex.sets && r.sets.every(function (x) { return rr(x) >= ex.max; }); };
+  var L = rows[n - 1], w = topW(L.sets); if (!(w > 0) || !top(L)) return null;
+  if (n < 2 || !top(rows[n - 2]) || topW(rows[n - 2].sets) !== w) return { st: "wait", w: w };
+  var mt = String(ex.mt || "n").charAt(0), pct = mt === "l" ? 0.05 : mt === "u" ? 0.03 : mt === "i" || mt === "c" ? 0.02 : 0.03, sp = progStep(ex);
+  var inc = Math.max(sp.s, Math.round(w * pct / sp.s) * sp.s);
+  if (inc / w > 0.10) return { st: "reps", w: w, inc: inc, eq: sp.eq };
+  return { st: "up", w: w, inc: inc, nw: Math.round((w + inc) * 10) / 10, pc: Math.round(inc / w * 100), eq: sp.eq };
+}
+function progPill(sg) {
+  if (!sg) return "";
+  if (sg.st === "up") return '<br><span class="pill ok">Dołóż +' + ns(sg.inc) + ' kg → ' + ns(sg.nw) + ' kg</span>';
+  if (sg.st === "reps") return '<br><span class="pill">Najpierw +1–2 powt.</span>';
+  return '<br><span class="pill" style="background:var(--surface);color:var(--muted);border:1px solid var(--line)">Jeszcze 1 taki trening</span>';
+}
+function progNote(sg, ex) {
+  if (!sg) return "";
+  if (sg.st === "up") return "Propozycja na dziś: " + ns(sg.nw) + " kg (+" + ns(sg.inc) + " kg, +" + sg.pc + "%)" + (sg.eq === "hantle" ? " na hantlę" : "") + ". Dwa ostatnie treningi w górnej granicy powtórzeń.";
+  if (sg.st === "reps") return "Zostań przy " + ns(sg.w) + " kg i zrób 1–2 powtórzenia ponad zakres: najmniejszy skok (" + ns(sg.inc) + " kg) to ponad 10% ciężaru.";
+  return "Ostatnio wszystkie serie w górnej granicy z " + ns(sg.w) + " kg. Powtórz to dziś, a przy następnym treningu dołożymy ciężar.";
+}
 function archHtml(list) {
   if (!list.length) return "";
   return '<h2>Nieaktywne</h2><p class="wk" style="margin:-4px 0 10px">Poprzednie nazwy ćwiczeń. Nie liczą się do progresji.</p>' + list.slice().reverse().map(function (a) {
@@ -1804,7 +1840,7 @@ function viewProg(p) {
       var first = topW(rows[0].sets), lastRow = rows[rows.length - 1], last = topW(lastRow.sets);
       var pct = rows.length > 1 && first > 0 ? (last - first) / first * 100 : null;
       if (pct != null) { sum += pct; n++; }
-      var ready = lastRow.sets.length >= ex.sets && lastRow.sets.every(function (s) { return rr(s) >= ex.max; });
+      var ready = progSug(k, i, ex);
       items.push({ d: d, ex: ex, i: i, rows: rows, first: first, last: last, pct: pct, ready: ready });
     });
   });
@@ -1815,7 +1851,7 @@ function viewProg(p) {
   html += '<div class="sum"><div><b>' + items.length + '</b><small>ćwiczeń z ciężarem</small></div><div><b class="' + (n ? cls(sum / n) : "") + '">' + (n ? pctStr(sum / n) : "—") + '</b><small>średnia zmiana od startu</small></div></div>';
   html += '<h2>Najważniejsze</h2><div class="tblwrap"><table class="tbl prog"><tr><th>Ćwiczenie</th><th>Start</th><th>Teraz</th><th>Zmiana</th></tr>';
   items.forEach(function (it) {
-    html += '<tr' + (act ? '' : ' class="inact"') + '><td>' + esc(it.ex.name.replace(/\s*\(.*\)/, "")) + ' <span class="dm">' + dayTag(p, it.d) + '</span>' + (it.ready ? '<br><span class="pill ok">Dołóż 2,5 kg</span>' : '') + '</td><td>' + fmtKg(it.first) + '</td><td>' + fmtKg(it.last) + '</td><td class="' + (it.pct != null ? cls(it.pct) : "") + '">' + (it.pct != null ? pctStr(it.pct) : "—") + '</td></tr>';
+    html += '<tr' + (act ? '' : ' class="inact"') + '><td>' + esc(it.ex.name.replace(/\s*\(.*\)/, "")) + ' <span class="dm">' + dayTag(p, it.d) + '</span>' + progPill(it.ready) + '</td><td>' + fmtKg(it.first) + '</td><td>' + fmtKg(it.last) + '</td><td class="' + (it.pct != null ? cls(it.pct) : "") + '">' + (it.pct != null ? pctStr(it.pct) : "—") + '</td></tr>';
   });
   html += '</table></div><h2>Tydzień po tygodniu</h2>';
   items.forEach(function (it) {
@@ -1828,7 +1864,7 @@ function viewProg(p) {
       '</div></details>';
   });
   html += archHtml(arch);
-  return html + '<p class="lead" style="margin-top:14px">Dołóż 2,5 kg, gdy we wszystkich seriach zrobisz górną liczbę powtórzeń z zakresu.</p>';
+  return html + '<p class="lead" style="margin-top:14px">Kiedy dołożyć: gdy dwa treningi z rzędu zrobisz wszystkie serie w górnej granicy powtórzeń z tym samym ciężarem. Ile: ok. 5% w ćwiczeniach na nogi i pośladki, 3% na górę ciała, 2% w małych ćwiczeniach, zaokrąglone do talerzy (2,5 kg), hantli (1 kg) albo kettli (4 kg). Gdy skok byłby większy niż 10%, najpierw dokładasz powtórzenia (zalecenia ACSM).</p>';
 }
 
 function viewDay(p, d) {
@@ -1879,7 +1915,7 @@ function viewEx(p, d, i) {
       }
       var pw = prev && prev[j] != null ? ww(prev[j]) : null;
       var wtRow = '<div class="wt"><button type="button" data-act="wm" aria-label="Mniej kilogramów">−</button><label>Ciężar w kg, opcjonalnie<input id="kg" type="text" inputmode="decimal" autocomplete="off" placeholder="kg" value="' + (draft.w != null ? String(draft.w).replace(".", ",") : "") + '"></label><button type="button" data-act="wp" aria-label="Więcej kilogramów">+</button></div>' +
-        (pw != null ? '<p class="hint">Poprzedni tydzień: ' + fmtKg(pw) + '</p>' : '') +
+        (pw != null ? '<p class="hint">Poprzedni tydzień: ' + fmtKg(pw) + '</p>' : '') + (function () { var sg = progSug(k, i, ex); return sg ? '<p class="hint" style="color:' + (sg.st === "up" ? 'var(--ok)' : 'var(--muted)') + ';font-weight:600">' + esc(progNote(sg, ex)) + (sg.st === "up" ? ' <button type="button" class="link" style="display:inline;margin:0;min-height:0;padding:0 2px" data-act="kgsug" data-v="' + sg.nw + '">Wpisz ' + ns(sg.nw) + ' kg</button>' : '') + '</p>' : ''; })() +
         '<p class="kc" id="kc">≈ ' + fmtK(calcKcal(ex, draft.val, draft.w || 0)) + ' w tej serii</p>';
       html += '<div class="current"><div class="lab"><span>Seria ' + (j + 1) + ' z ' + ex.sets + '</span><span>cel ' + repsText(ex) + '</span></div>' +
         '<div class="step"><button type="button" data-act="dec" aria-label="Mniej">−</button><div class="val"><span id="val">' + draft.val + '</span><small>' + unitWord(ex.u).trim() + ' wykonane</small></div><button type="button" data-act="inc" aria-label="Więcej">+</button></div>' +
@@ -3759,6 +3795,8 @@ document.addEventListener("click", function (e) {
     st.session[c5.k] = {}; save(); draft = null; go(c5.p.id); afterAch();
   } else if (a === "resetday") {
     var c4 = ctx(t); st.session[c4.k] = {}; save(); draft = null; render();
+  } else if (a === "kgsug") {
+    var ke = document.getElementById("kg"); if (ke) { ke.value = String(t.getAttribute("data-v")).replace(".", ","); updKcal(); }
   } else if (a === "wm" || a === "wp") {
     var el = document.getElementById("kg"), cur = parseFloat(String(el.value).replace(",", "."));
     if (isNaN(cur)) cur = 0;
