@@ -296,6 +296,14 @@ button.maing:active{transform:scale(.99)}
 .mg-ach .aw{width:34px;height:41px;flex:none}
 .mg-ach small{display:block;color:var(--muted);font-size:12px;font-weight:600}
 .mg-ach b{display:block;font-size:15px;line-height:1.2}
+.mg-pick{position:absolute;right:8px;top:6px;z-index:3;display:flex;gap:4px}
+.mg-pick button{display:grid;place-items:center;width:38px;height:32px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mg-pick button svg{width:20px;height:20px}
+.mg-pick button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.mg-pick #mg-vb{display:none;font:800 15px/1 var(--display)}
+.mg[data-game="ball"] .mg-pick #mg-vb{display:grid}
+.mg[data-game="ball"] .mg-pop{top:22%;left:12px;right:12px;text-align:center}
+.mg-lv .gi{width:14px;height:14px;margin-right:6px;vertical-align:-2px}
 .mg-st{display:flex;gap:8px}
 .mg-st>div{flex:1;padding:8px 6px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-variant-numeric:tabular-nums}
 .mg-st small{display:block;font-size:12px;font-weight:600;color:var(--muted)}
@@ -408,6 +416,11 @@ button.atile:active{transform:scale(.99)}
     <div class="mg" id="mg" role="application" aria-label="Minigra: przytrzymaj albo klikaj, żeby uginać ręce z hantlami">
       <canvas id="mg-cv" width="576" height="792" aria-hidden="true"></canvas>
       <p class="mg-lv" id="mg-lv">Poziom 1 · 5 kg</p>
+      <div class="mg-pick" id="mg-pick" role="group" aria-label="Wybór minigry">
+        <button type="button" data-act="mgpick" data-g="lift" aria-pressed="true" aria-label="Minigra z ciężarami"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="1.5" y="9" width="2.6" height="6" rx="1"/><rect x="4.6" y="6.5" width="3" height="11" rx="1.2"/><rect x="7.6" y="10.8" width="8.8" height="2.4"/><rect x="16.4" y="6.5" width="3" height="11" rx="1.2"/><rect x="19.9" y="9" width="2.6" height="6" rx="1"/></svg></button>
+        <button type="button" data-act="mgpick" data-g="ball" aria-pressed="false" aria-label="Minigra koszykówka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 2.8v18.4M2.8 12h18.4M5.2 5.2c3.3 3.2 3.3 10.4 0 13.6M18.8 5.2c-3.3 3.2-3.3 10.4 0 13.6"/></svg></button>
+        <button type="button" id="mg-vb" data-act="mgvar" aria-pressed="false" aria-label="Widok koszykówki: z boku. Dotknij, żeby zmienić">A</button>
+      </div>
       <div class="mg-pop" id="mg-pop"></div>
       <p class="mg-hint" id="mg-hint">Przytrzymaj lub klikaj. Z każdym poziomem ciężej.</p>
       <div class="mg-ach" id="mg-ach" hidden></div>
@@ -425,7 +438,7 @@ button.atile:active{transform:scale(.99)}
 /* Postać kobieca z przysiadem ze sztangą (model 3D z plików Aleksa, render w render3d/): 5 ciężarów x 25 klatek (0 = stoi, 24 = przysiad), pliki frames/f0..f4.js. Ciężar = floor(poziom/2). */
 /* x i y kropli potu na skroni dla każdej klatki */
 var FRH = {"f":[[133.49,73.74,134.15,10.81],[132.94,74.56,133.24,11.69],[132.39,76.12,132.35,13.34],[131.86,78.39,131.5,15.72],[131.33,81.32,130.68,18.79],[130.81,84.87,129.88,22.49],[130.3,88.99,129.11,26.8],[129.8,93.66,128.37,31.66],[129.31,98.81,127.65,37.02],[128.82,104.41,126.97,42.84],[128.36,110.41,126.32,49.07],[127.9,116.74,125.7,55.64],[127.47,123.36,125.11,62.5],[127.05,130.2,124.57,69.57],[126.66,137.18,124.07,76.79],[126.29,144.25,123.61,84.08],[125.96,151.33,123.21,91.37],[125.66,158.35,122.86,98.59],[125.39,165.24,122.57,105.65],[125.17,171.93,122.34,112.49],[125.0,178.35,122.19,119.03],[124.87,184.44,122.11,125.22],[124.81,190.14,122.12,131.0],[124.81,195.43,122.21,136.32],[124.88,200.24,122.39,141.15]],"m":[144.71,86.75,144.71,22.76]};
-var HSP = {"m":[{"w":255,"h":275,"ax":127.5,"ay":17.7,"bx":127.5,"by":253.8},{"w":261,"h":275,"ax":130.5,"ay":17.7,"bx":130.5,"by":253.8},{"w":254,"h":275,"ax":126.9,"ay":17.7,"bx":126.9,"by":253.8},{"w":262,"h":275,"ax":131.1,"ay":17.7,"bx":131.1,"by":253.8},{"w":267,"h":275,"ax":132.6,"ay":17.7,"bx":132.6,"by":253.8},{"w":248,"h":275,"ax":117.0,"ay":17.7,"bx":117.0,"by":253.8}],"f":[{"w":128,"h":144,"ax":65.56,"ay":1.32,"bx":65.56,"by":123.64},{"w":125,"h":144,"ax":65.56,"ay":1.32,"bx":65.56,"by":123.64},{"w":120,"h":144,"ax":66.44,"ay":1.32,"bx":66.44,"by":123.64},{"w":121,"h":144,"ax":65.56,"ay":1.32,"bx":65.56,"by":123.64},{"w":127,"h":144,"ax":65.56,"ay":1.32,"bx":65.56,"by":123.64},{"w":128,"h":144,"ax":65.56,"ay":1.32,"bx":65.56,"by":123.64}]};
+var HSP = {"m":[{"w":255,"h":275,"ax":127.5,"ay":17.7,"bx":127.5,"by":253.8},{"w":261,"h":275,"ax":130.5,"ay":17.7,"bx":130.5,"by":253.8},{"w":254,"h":275,"ax":126.9,"ay":17.7,"bx":126.9,"by":253.8},{"w":262,"h":275,"ax":131.1,"ay":17.7,"bx":131.1,"by":253.8},{"w":267,"h":275,"ax":132.6,"ay":17.7,"bx":132.6,"by":253.8},{"w":248,"h":275,"ax":117.0,"ay":17.7,"bx":117.0,"by":253.8}],"f":[{"w":128,"h":136,"ax":73.48,"ay":1.32,"bx":73.48,"by":123.64},{"w":125,"h":136,"ax":73.48,"ay":1.32,"bx":73.48,"by":123.64},{"w":120,"h":136,"ax":74.36,"ay":1.32,"bx":74.36,"by":123.64},{"w":121,"h":136,"ax":73.48,"ay":1.32,"bx":73.48,"by":123.64},{"w":127,"h":136,"ax":73.48,"ay":1.32,"bx":73.48,"by":123.64},{"w":128,"h":136,"ax":73.48,"ay":1.32,"bx":73.48,"by":123.64}]};
 </script>
 
 <script>
@@ -486,7 +499,7 @@ try { localStorage.removeItem("plany-treningowe-v1"); localStorage.removeItem("p
 /* Wersja aplikacji podmieniana przez build_pwa.py (skrót zawartości i data) oraz wersja schematu danych.
    ZASADA: opublikowanej aplikacji nie zerujemy i nie zmieniamy RKEY. Gdy zmienia się kształt danych, dopisz funkcję do MIGR
    (MIGR[n] przerabia dane z wersji n na n+1, na obiekcie stanu) i podbij SV. Brakujące pola uzupełniają się też w kodzie, jak dotąd. */
-var BUILD = "e8be5e37a5", BUILT = "15.12.2026";
+var BUILD = "c1f8c79aa6", BUILT = "15.12.2026";
 var SV = 1, MIGR = [];
 function parseSt(t) { try { var r = JSON.parse(t || "null"); return r && r.session ? r : null; } catch (e) { return null; } }
 /* Przy pierwszym uruchomieniu nowej wersji zapisuje kopię danych (dwie ostatnie różne), żeby błędna zmiana nie zabrała postępów. */
@@ -1820,6 +1833,23 @@ function mgDefs() {
   });
   d.push({ id: "gr1", t: 2, n: "Pobity rekord minigry", ds: "Pobij swój rekord powtórzeń w jednej przerwie", ok: rec >= 1 });
   d.push({ id: "gr5", t: 3, n: "5 rekordów minigry", ds: "Pobij rekord minigry 5 razy", ok: rec >= 5 });
+  /* koszykówka (druga minigra): kosze w sumie, w jednej przerwie, seria, poziom, czyste trafienia, rekordy */
+  var q = st.bb || {}, qt = q.total || 0, qb = q.best || 0;
+  [[5, 1, "Pierwsze kosze"], [25, 2], [100, 3], [300, 4], [1000, 5, "Snajper z przerw"]].forEach(function (r) {
+    d.push({ id: "bt" + r[0], t: r[1], n: r[2] || r[0] + " koszy w koszykówce", ds: "Trafij do kosza " + r[0] + " razy w koszykówce między seriami (w sumie)", ok: qt >= r[0] });
+  });
+  [[5, 2], [10, 3]].forEach(function (r) {
+    d.push({ id: "bb" + r[0], t: r[1], n: r[0] + " koszy w jednej przerwie", ds: "Trafij " + r[0] + " razy w koszykówce podczas jednej przerwy", ok: qb >= r[0] });
+  });
+  [[3, 2], [6, 3]].forEach(function (r) {
+    d.push({ id: "bs" + r[0], t: r[1], n: "Seria " + r[0] + " koszy z rzędu", ds: "Trafiaj " + r[0] + " razy z rzędu w koszykówce", ok: (q.str || 0) >= r[0] });
+  });
+  [[4, 2, "Koszykówka: poziom 5"], [7, 4, "Koszykówka: poziom 8"]].forEach(function (r) {
+    d.push({ id: "bl" + r[0], t: r[1], n: r[2], ds: "Dojdź do poziomu " + (r[0] + 1) + " w koszykówce", ok: (q.lvm || 0) >= r[0] });
+  });
+  d.push({ id: "bw10", t: 2, n: "10 czystych koszy", ds: "Trafiaj do kosza bez dotknięcia obręczy i tablicy (10 razy w sumie)", ok: (q.sw || 0) >= 10 });
+  d.push({ id: "br1", t: 2, n: "Pobity rekord koszykówki", ds: "Pobij swój rekord koszy w jednej przerwie", ok: (q.rec || 0) >= 1 });
+  d.push({ id: "br5", t: 3, n: "5 rekordów koszykówki", ds: "Pobij rekord koszykówki 5 razy", ok: (q.rec || 0) >= 5 });
   return d;
 }
 function mgToast(list) {
@@ -1842,7 +1872,7 @@ function mgCheck() {
 /* Klatki postaci to osobne pliki frames/*.js, po jednym na rozmiar ciężaru (kobieta: f0..f4, mężczyzna: ms, mm, ml), tylko dla płci użytkownika.
    Ładują się na żądanie (pierwszy zestaw po starcie w tle, kolejne z wyprzedzeniem o jeden poziom), a service worker trzyma je w osobnej pamięci
    i nie pobiera ich ponownie przy aktualizacjach aplikacji. Brak zestawu (np. bez sieci) to po prostu lżejszy ciężar, gra działa dalej. */
-var FRV = "eb95ba86", FRX = {}, FRQ = {}, FRE = {};
+var FRV = "2c3cbe8a", FRX = {}, FRQ = {}, FRE = {};
 function frLoad(key, cb) {
   if (FRX[key]) { if (cb) cb(); return; }
   if (FRQ[key]) { if (cb) FRQ[key].push(cb); return; }
@@ -1940,6 +1970,7 @@ function mgPuff(cx, p) {
 }
 function mgDraw() {
   if (!mgEl) return;
+  if (bbOn()) { bbDraw(); return; }
   var now = performance.now(), dt = Math.min(0.05, (now - (mgFx.last || now)) / 1000); mgFx.last = now;
   var fem = mgFem(), sx = fem ? "f" : "m", jit = 0;
   if (mg.lv >= 3 && mg.v > 0.15) { jit = Math.min(4.8, (mg.lv - 2) * 0.8) * (mg.down ? 1 : 0.45) * (Math.sin(now / 23) + 0.6 * Math.sin(now / 37)) * 0.6; }
@@ -2002,11 +2033,11 @@ function mgDraw() {
   if (mgFx.pf) { mgFx.pf = 0; if (!HPUF[sx][si] && F > 0.18) { var n = 2 + Math.round(2 * F), side = fem ? -1 : -1; for (var j = 0; j < n; j++) mgFx.puffs.push({ x: wx(side * (0.09 + 0.04 * j), -0.13), y: wy(side * (0.09 + 0.04 * j), -0.13), vx: side * (22 + 14 * j) * (0.8 + F), vy: -10 - 6 * j, r: Lz * (0.07 + 0.035 * j) * (0.8 + 0.5 * F), age: 0, life: 0.55 + 0.12 * j }); } }
 }
 function mgStats() {
-  var s = mgStore();
-  document.getElementById("mg-now").textContent = mg.reps;
+  var ball = bbOn(), s = ball ? bbStore() : mgStore();
+  document.getElementById("mg-now").textContent = ball ? bb.pts : mg.reps;
   document.getElementById("mg-best").textContent = s.best || 0;
   document.getElementById("mg-tot").textContent = s.total || 0;
-  document.getElementById("mg-lv").textContent = "Poziom " + (mg.lv + 1) + " · " + mgKg(mg.lv) + " kg";
+  document.getElementById("mg-lv").innerHTML = ball ? GI_BALL + "Poziom " + (bb.lv + 1) + " · " + "ABC".charAt(bbV()) : GI_DB + "Poziom " + (mg.lv + 1) + " · " + mgKg(mg.lv) + " kg";
 }
 function mgPop(txt) {
   var el = document.getElementById("mg-pop"); el.textContent = txt;
@@ -2044,6 +2075,7 @@ function mgRep() {
   try { if (mgCheck() && !rec) fanfare(); } catch (e) {}
 }
 function mgFrame(now) {
+  if (bbOn()) { bbFrame(now); return; }
   mg.raf = requestAnimationFrame(mgFrame);
   var dt = Math.min(0.05, (now - mg.last) / 1000 || 0); mg.last = now;
   var up = mgNet(mg.lv), dn = mgFall(mg.lv);
@@ -2056,31 +2088,344 @@ function mgFrame(now) {
 }
 function mgStart(noLoop) {
   mgStop();
-  mg.v = 0; mg.ptr = {}; mg.down = false; mg.reps = 0; mg.armed = false; mg.lv = 0; mg.recShown = false; mg.best0 = mgStore().best || 0; mgFatReset();
+  var ball = bbOn(); mgPickPaint();
+  if (!ball && mgEl && (mgEl.cv.width !== 576 || mgEl.cv.height !== 792)) { mgEl.cv.width = 576; mgEl.cv.height = 792; }
+  if (ball) { bbStart(); bb.fit = 1; }
+  else { mg.v = 0; mg.ptr = {}; mg.down = false; mg.reps = 0; mg.armed = false; mg.lv = 0; mg.recShown = false; mg.best0 = mgStore().best || 0; mgFatReset(); }
   $mg.removeAttribute("data-top");
-  clearTimeout(mg.hintT); mg.hintT = 0; var h = document.getElementById("mg-hint"); h.textContent = "Przytrzymaj lub klikaj. Z każdym poziomem ciężej."; h.style.opacity = "1"; document.getElementById("mg-ach").hidden = true;
-  $mg.setAttribute("aria-label", mgFem() ? "Minigra: przytrzymaj albo klikaj, żeby wstawać ze sztangą z przysiadu" : "Minigra: przytrzymaj albo klikaj, żeby uginać ręce z hantlami");
+  clearTimeout(mg.hintT); mg.hintT = 0; var h = document.getElementById("mg-hint"); h.textContent = ball ? "Chwyć piłkę, przeciągnij w dół i puść. Przycisk A, B, C zmienia widok." : "Przytrzymaj lub klikaj. Z każdym poziomem ciężej."; h.style.opacity = "1"; document.getElementById("mg-ach").hidden = true;
+  $mg.setAttribute("aria-label", ball ? "Minigra koszykówka: przeciągnij piłkę palcem w dół i puść, żeby rzucić do kosza" : mgFem() ? "Minigra: przytrzymaj albo klikaj, żeby wstawać ze sztangą z przysiadu" : "Minigra: przytrzymaj albo klikaj, żeby uginać ręce z hantlami");
   mg.key = ""; mgStats();
   if (noLoop) return;   /* start przerwy w trybie „sam zegar”: stan gry gotowy, ale pętla rusza dopiero po „Zagraj w minigrę” */
   mgDraw();
   mg.last = performance.now(); mg.raf = requestAnimationFrame(mgFrame);
 }
-function mgResume() { if (mg.raf) return; mg.key = ""; mg.last = performance.now(); mgDraw(); mg.raf = requestAnimationFrame(mgFrame); }
-function mgStop() { if (mg.raf) cancelAnimationFrame(mg.raf); mg.raf = 0; mg.ptr = {}; mg.down = false; }
+function mgResume() { if (mg.raf) return; bb.fit = 1; mg.key = ""; mg.last = performance.now(); mgDraw(); mg.raf = requestAnimationFrame(mgFrame); }
+function mgStop() { if (mg.raf) cancelAnimationFrame(mg.raf); mg.raf = 0; mg.ptr = {}; mg.down = false; bb.down = false; bb.pull = null; }
 function mgPtr(e, on) {
   if (on) mg.ptr[e.pointerId] = 1; else delete mg.ptr[e.pointerId];
   mg.down = Object.keys(mg.ptr).length > 0;
 }
 mgBuild();
 $mg.addEventListener("pointerdown", function (e) {
+  if (bbOn()) { bbDown(e); return; }
   e.preventDefault(); unlockAudio(); mgPtr(e, true); mg.lastIn = performance.now();
   mg.v = Math.min(1, mg.v + 0.105);
   if (!mg.hintT) document.getElementById("mg-hint").style.opacity = "0";
   try { $mg.setPointerCapture(e.pointerId); } catch (x) {}
 });
-["pointerup", "pointercancel", "lostpointercapture"].forEach(function (n) { $mg.addEventListener(n, function (e) { mgPtr(e, false); }); });
+["pointerup", "pointercancel", "lostpointercapture"].forEach(function (n) { $mg.addEventListener(n, function (e) { if (bbOn()) { if (n === "pointerup") bbUp(e); else if (bb.down && e.pointerId === bb.pid) { bb.down = false; bb.pull = null; } return; } mgPtr(e, false); }); });
 $mg.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-document.addEventListener("visibilitychange", function () { if (document.hidden) { mg.ptr = {}; mg.down = false; } });
+document.addEventListener("visibilitychange", function () { if (document.hidden) { mg.ptr = {}; mg.down = false; bb.down = false; bb.pull = null; } });
+/* ---------- Minigra: koszykówka ----------
+   Piłkę naciąga się palcem jak procę i puszcza. Świat jest 3D w metrach (x w bok, y w górę, z w stronę kosza), fizyka jedna, widoków trzy
+   (st.bbv: 0 z boku, 1 zza pleców, 2 z góry), do wyboru na próbę. Kosz z każdym poziomem trudniejszy: oddala się, jeździ na boki, do przodu i do tyłu, w górę i w dół.
+   Poziom rośnie co 2 kosze (do 10). Kosze liczą się do osiągnięć (mgDefs, id zaczynają się od b). Gra jest wybierana w st.mgGame ("lift" albo "ball"). */
+var BBK = { g: 9.81, R: 0.28, vmax: 13, pull: 70, th: 0.95 };
+var bb = { t: 0, pts: 0, lv: 0, lvf: 0, streak: 0, best0: 0, recShown: false, down: false, pid: 0, pull: null, ball: null, hoop: null, wait: 0, pop: 1, net: 0, fx: [], tries: 0, W: 288, H: 396, ox: 0, fit: 1 };
+var BBN = ["Z boku", "Zza pleców", "Z góry"], BBD = ["Widok A, z boku: kosz oddala się i zbliża, potem jeździ w górę i w dół", "Widok B, zza pleców: kosz jeździ na boki, potem do przodu i do tyłu", "Widok C, z góry: kosz jeździ po boisku w bok, do przodu i do tyłu"];
+var BBH = [[[1, "Kosz odjeżdża coraz dalej"], [3, "Kosz jeździ do przodu i do tyłu"], [5, "Kosz jeździ też w górę i w dół"]], [[1, "Kosz jeździ na boki"], [4, "Kosz jeździ też do przodu i do tyłu"]], [[1, "Kosz jeździ na boki"], [3, "Kosz jeździ też do przodu i do tyłu"]]];
+var bbC = { th: "" };
+var GI_DB = '<svg class="gi" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="1.5" y="9" width="2.6" height="6" rx="1"/><rect x="4.6" y="6.5" width="3" height="11" rx="1.2"/><rect x="7.6" y="10.8" width="8.8" height="2.4"/><rect x="16.4" y="6.5" width="3" height="11" rx="1.2"/><rect x="19.9" y="9" width="2.6" height="6" rx="1"/></svg>';
+var GI_BALL = '<svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 2.8v18.4M2.8 12h18.4M5.2 5.2c3.3 3.2 3.3 10.4 0 13.6M18.8 5.2c-3.3 3.2-3.3 10.4 0 13.6"/></svg>';
+function bbOn() { return st.mgGame === "ball"; }
+function bbV() { var v = st.bbv | 0; return v < 0 || v > 2 ? 0 : v; }
+function bbStore() { var s = st.bb = st.bb || {}; s.total = s.total || 0; s.best = s.best || 0; s.rec = s.rec || 0; s.sw = s.sw || 0; s.str = s.str || 0; s.lvm = s.lvm || 0; return s; }
+function bbCols() {
+  var th = st.theme === "dark" ? "dark" : "light"; if (bbC.th === th) return bbC;
+  var cs = getComputedStyle(document.documentElement), g = function (n) { return cs.getPropertyValue(n).trim(); };
+  bbC = { th: th, dark: th === "dark", surf: g("--surface") || "#FFF6F9", ink: g("--ink") || "#2B1822", muted: g("--muted") || "#7C6670", line: g("--line") || "#F2D8E3", acc: g("--accent") || "#B0245C", soft: g("--accent-soft") || "#FDE6EF" };
+  return bbC;
+}
+function bbRGBA(hex, a) {
+  var m = /^#([0-9a-f]{6})$/i.exec(hex); if (!m) return hex;
+  var n = parseInt(m[1], 16); return "rgba(" + (n >> 16) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + a + ")";
+}
+function bbRamp(l, l0, k, cap) { return Math.max(0, Math.min(cap, k * (l - l0))); }
+/* Kosz w chwili t na (ułamkowym) poziomie l: ciągły względem poziomu, więc po awansie kosz płynie do nowego położenia, a nie skacze. */
+function bbHoopAt(t, l) {
+  var v = bbV(), x = 0, y = 3.05, z, w = 0.4 + 0.03 * l;
+  if (v === 0) {
+    z = 3.4 + 0.42 * l + bbRamp(l, 2, 0.15, 0.7) * Math.sin(t * w * 1.0);
+    y += bbRamp(l, 4, 0.27, 1.1) * Math.sin(t * w * 1.2 + 1);
+    z = Math.max(3.2, Math.min(7.9, z));
+  } else if (v === 1) {
+    z = 6.2 + 0.1 * l + bbRamp(l, 3, 0.35, 2.0) * Math.sin(t * w * 1.0 + 2);
+    x = bbRamp(l, 0, 0.38, 2.4) * Math.sin(t * w * 1.2);
+  } else {
+    z = 6.2 + 0.1 * l + bbRamp(l, 2, 0.4, 2.4) * Math.sin(t * w * 1.0 + 1.3);
+    x = bbRamp(l, 0, 0.55, 3.4) * Math.sin(t * w * 1.2);
+  }
+  return { x: x, y: y, z: z, r: Math.max(0.55, 0.85 - 0.025 * l) };
+}
+/* Punkt, z którego leci piłka, i rzut świata na płótno 288 x 396: [x, y, px na metr]. */
+function bbS() { var v = bbV(); return v === 0 ? { x: 0, y: 1.9, z: 0 } : v === 1 ? { x: 0, y: 1.3, z: 0.4 } : { x: 0, y: 1.0, z: 0.3 }; }
+function bbP(x, y, z) {
+  var v = bbV(), d, s;
+  if (v === 0) return [56 + z * 25, 372 - y * 25, 25];
+  if (v === 1) { d = z + 3.2; s = 300 / d; return [144 + x * s, 118 + (3.6 - y) * s, s]; }
+  return [144 + x * 30, 338 - z * 22 - y * 17, 30];
+}
+/* Punkt dotyku w układzie rysowania (płótno jest wpasowane i przyklejone do dołu pola gry). */
+function bbPt(e) {
+  var r = mgEl.cv.getBoundingClientRect(), k = Math.min(r.width / bb.W, r.height / bb.H);
+  return { x: (e.clientX - (r.left + (r.width - bb.W * k) / 2)) / k - bb.ox, y: (e.clientY - r.bottom) / k + 396 };
+}
+/* Naciąg (od piłki w spoczynku do palca, w px) -> prędkość startowa. Z boku: kąt z kierunku naciągu. Zza pleców i z góry: kierunek w bok z naciągu, stały kąt rzutu, siła z długości. */
+function bbLaunch(p) {
+  var len = Math.hypot(p.x, p.y), pw = Math.min(1, len / BBK.pull), v = BBK.vmax * pw, a, vh;
+  if (len < 14) return null;
+  if (bbV() === 0) {
+    if (p.y < 4) return null;
+    a = Math.max(0.35, Math.min(1.4, Math.atan2(p.y, -p.x)));
+    return { vx: 0, vy: v * Math.sin(a), vz: v * Math.cos(a), pw: pw };
+  }
+  if (p.y < 8) return null;
+  a = Math.max(-0.9, Math.min(0.9, Math.atan2(-p.x, p.y))); vh = v * Math.cos(BBK.th);
+  return { vx: vh * Math.sin(a), vy: v * Math.sin(BBK.th), vz: vh * Math.cos(a), pw: pw };
+}
+/* Podgląd toru: kropki pierwszej części lotu. Z poziomem coraz krótszy (od 20 do 4 kropek), więc trzeba coraz więcej wyczuć samemu. */
+function bbPreview(L) {
+  var S = bbS(), x = S.x, y = S.y, z = S.z, vy = L.vy, out = [], n = Math.max(4, Math.round(20 - 1.8 * bb.lvf)), i, dt = 1 / 60;
+  for (i = 0; i < 180 && out.length < n; i++) {
+    vy -= BBK.g * dt; x += L.vx * dt; y += vy * dt; z += L.vz * dt;
+    if (i % 4 === 3) out.push([x, y, z]);
+    if (y < 0) break;
+  }
+  return out;
+}
+function bbThrow(L) {
+  var S = bbS();
+  bb.ball = { x: S.x, y: S.y, z: S.z, vx: L.vx, vy: L.vy, vz: L.vz, rot: 0, spin: -5 - 7 * L.pw, age: 0, bn: 0, rim: 0, board: false, sc: false };
+  bb.tries++; mgBlip(300 + 140 * L.pw);
+}
+function bbStep(dt) {
+  var b = bb.ball, h = bb.hoop, R = BBK.R, px = b.x, py = b.y, pz = b.z, bz = h.z + 0.95, u, cx, cz, d, nx, nz;
+  b.vy -= BBK.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.age += dt; b.rot += b.spin * dt;
+  if (b.y < R && b.vy < 0) { b.y = R; if (b.vy < -2) mgBlip(150); b.vy = -b.vy * 0.55; b.vx *= 0.8; b.vz *= 0.8; b.spin *= 0.7; b.bn++; }
+  /* tablica: płaszczyzna za obręczą, piłka odbija się od niej */
+  if (b.vz > 0 && pz + R <= bz && b.z + R > bz && Math.abs(b.x - h.x) < 1.05 + R && b.y > h.y - 0.25 - R && b.y < h.y + 1.25 + R) {
+    b.z = bz - R; b.vz = -b.vz * 0.55; b.vx *= 0.9; b.board = true; mgBlip(240); bb.net = Math.max(bb.net, 0.2);
+  }
+  /* przejście w dół przez płaszczyznę obręczy: kosz, odbicie od obręczy albo pudło */
+  if (py > h.y && b.y <= h.y && b.vy < 0 && !b.sc) {
+    u = (py - h.y) / Math.max(1e-6, py - b.y); cx = px + (b.x - px) * u; cz = pz + (b.z - pz) * u; d = Math.hypot(cx - h.x, cz - h.z);
+    if (d < h.r - 0.25 * R) { b.sc = true; b.vx *= 0.3; b.vz *= 0.3; b.vy = Math.min(b.vy, 0) * 0.55; bbScore(b); }
+    else if (d < h.r + R * 0.9) {
+      nx = d > 1e-4 ? (cx - h.x) / d : 1; nz = d > 1e-4 ? (cz - h.z) / d : 0;
+      b.vy = Math.abs(b.vy) * 0.42; b.y = h.y + 0.03; b.vx = (b.vx + nx * 1.6) * 0.7; b.vz = (b.vz + nz * 1.6) * 0.7; b.rim++; mgBlip(280); bb.net = Math.max(bb.net, 0.3);
+    }
+  }
+}
+function bbEnd(b) {
+  bb.ball = null;
+  if (!b.sc) bb.streak = 0;
+  bb.wait = b.sc ? 0.5 : 0.35;
+}
+function bbBurst(sw) {
+  var h = bb.hoop, p = bbP(h.x, h.y, h.z), i, a, sp;
+  for (i = 0; i < (sw ? 18 : 10); i++) { a = Math.random() * 6.2832; sp = 40 + Math.random() * 80; bb.fx.push({ x: p[0], y: p[1], vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30, age: 0, life: 0.55 + Math.random() * 0.45, r: 1.4 + Math.random() * 1.8, c: i % 3 }); }
+}
+function bbScore(b) {
+  var s = bbStore(), swish = !b.rim && !b.board, old = bb.lv, hh, i;
+  bb.pts++; bb.streak++; s.total++; if (swish) s.sw++; if (bb.streak > s.str) s.str = bb.streak; if (bb.pts > s.best) s.best = bb.pts;
+  bb.lv = Math.min(9, bb.pts >> 1); if (bb.lv > s.lvm) s.lvm = bb.lv;
+  bb.net = 1; bbBurst(swish);
+  var rec = !bb.recShown && bb.best0 >= 3 && bb.pts > bb.best0;
+  if (rec) { bb.recShown = true; s.rec++; mgPop("Nowy rekord! " + bb.pts); fanfare(); }
+  else if (bb.lv !== old) {
+    mgPop("Poziom " + (bb.lv + 1)); mgBlip(784); hh = BBH[bbV()];
+    for (i = 0; i < hh.length; i++) if (hh[i][0] === bb.lv) mgHint(hh[i][1]);
+  } else { mgPop(swish ? "Czysty kosz! +1" : "+1"); mgBlip(swish ? 880 : 620); }
+  mgStats(); save();
+  try { if (mgCheck() && !rec) fanfare(); } catch (e) {}
+}
+function bbStart() {
+  var s = bbStore();
+  bb.t = 0; bb.pts = 0; bb.lv = 0; bb.lvf = 0; bb.streak = 0; bb.best0 = s.best || 0; bb.recShown = false; bb.down = false; bb.pull = null; bb.ball = null; bb.wait = 0; bb.pop = 1; bb.net = 0; bb.fx = []; bb.hoop = bbHoopAt(0, 0);
+}
+function bbFrame(now) {
+  mg.raf = requestAnimationFrame(mgFrame);
+  var dt = Math.min(0.05, (now - mg.last) / 1000 || 0), i, n, h, f; mg.last = now;
+  bb.t += dt; bb.lvf += (bb.lv - bb.lvf) * Math.min(1, dt * 2.2); bb.hoop = bbHoopAt(bb.t, bb.lvf);
+  if (bb.ball) {
+    n = Math.max(1, Math.ceil(dt * 120)); h = dt / n;
+    for (i = 0; i < n && bb.ball; i++) bbStep(h);
+    if (bb.ball && (bb.ball.age > 4 || bb.ball.bn >= (bb.ball.sc ? 1 : 2) || bb.ball.z > 15 || bb.ball.z < -4 || Math.abs(bb.ball.x) > 10)) bbEnd(bb.ball);
+  } else if (bb.wait > 0) { bb.wait -= dt; if (bb.wait <= 0) { bb.wait = 0; bb.pop = 0; } }
+  bb.pop = Math.min(1, bb.pop + dt * 4.5); bb.net *= Math.exp(-dt * 3);
+  for (i = bb.fx.length - 1; i >= 0; i--) { f = bb.fx[i]; f.age += dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 220 * dt; if (f.age >= f.life) bb.fx.splice(i, 1); }
+  bbDraw();
+}
+/* Płótno koszykówki dopasowuje wysokość do pola gry (szerokość zawsze 288), a scena jest przyklejona do dołu: niebo rośnie ku górze, więc tło wypełnia całą kartę. */
+function bbFit() {
+  var cv = mgEl.cv, r = cv.getBoundingClientRect(), a, W = 288, H, nw, nh;
+  if (r.width < 20 || r.height < 20) return;
+  a = r.width / r.height; H = 288 / a;
+  if (H < 350) { H = 350; W = Math.min(640, 350 * a); } else if (H > 620) { H = 620; W = Math.max(288, 620 * a); }
+  nw = Math.round(W * 2); nh = Math.round(H * 2);
+  if (cv.width !== nw || cv.height !== nh) { cv.width = nw; cv.height = nh; }
+  bb.W = nw / 2; bb.H = nh / 2; bb.ox = (bb.W - 288) / 2; bb.fit = 0;
+}
+window.addEventListener("resize", function () { bb.fit = 1; });
+/* ---- rysowanie ---- */
+function bbBall(cx, x, y, r, rot) {
+  var g = cx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+  g.addColorStop(0, "#FFA45E"); g.addColorStop(1, "#D9601C");
+  cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r, 0, 6.2832); cx.fill();
+  cx.save(); cx.beginPath(); cx.arc(x, y, r, 0, 6.2832); cx.clip(); cx.translate(x, y); cx.rotate(rot);
+  cx.strokeStyle = "rgba(60,24,10,.85)"; cx.lineWidth = Math.max(0.8, r * 0.1); cx.beginPath();
+  cx.moveTo(-r, 0); cx.lineTo(r, 0); cx.moveTo(0, -r); cx.lineTo(0, r);
+  cx.moveTo(-r * 0.72, -r * 0.7); cx.quadraticCurveTo(-r * 0.2, 0, -r * 0.72, r * 0.7);
+  cx.moveTo(r * 0.72, -r * 0.7); cx.quadraticCurveTo(r * 0.2, 0, r * 0.72, r * 0.7); cx.stroke(); cx.restore();
+  cx.lineWidth = Math.max(0.8, r * 0.08); cx.strokeStyle = "rgba(60,24,10,.9)"; cx.beginPath(); cx.arc(x, y, r, 0, 6.2832); cx.stroke();
+}
+/* siatka: od obręczy (elipsa rx, ry) w dół o drop, zwężająca się; sw = wychylenie dołu w bok */
+function bbNet(cx, c, x, y, rx, ry, drop, sw) {
+  var n = 10, i, a, t = [], b = [], k = 0.6;
+  for (i = 0; i < n; i++) { a = 6.2832 * i / n; t.push([x + Math.cos(a) * rx, y + Math.sin(a) * ry, Math.sin(a)]); b.push([x + sw + Math.cos(a + 0.31) * rx * k, y + drop + Math.sin(a + 0.31) * ry * k]); }
+  cx.lineWidth = 1; cx.lineCap = "round";
+  for (i = 0; i < n; i++) {
+    cx.strokeStyle = bbRGBA(c.ink, t[i][2] < -0.2 ? 0.28 : 0.6);
+    cx.beginPath(); cx.moveTo(t[i][0], t[i][1]); cx.lineTo(b[i][0], b[i][1]); cx.moveTo(t[i][0], t[i][1]); cx.lineTo(b[(i + n - 1) % n][0], b[(i + n - 1) % n][1]); cx.stroke();
+  }
+  cx.strokeStyle = bbRGBA(c.ink, 0.5); cx.beginPath();
+  for (i = 0; i <= n; i++) { if (i) cx.lineTo(b[i % n][0], b[i % n][1]); else cx.moveTo(b[0][0], b[0][1]); }
+  cx.stroke();
+}
+function bbRim(cx, x, y, rx, ry, half) {   /* half: 0 = tylna (górna) połowa, 1 = przednia (dolna) */
+  cx.strokeStyle = "#E4472B"; cx.lineWidth = half ? 3.6 : 2.6; cx.lineCap = "round"; cx.beginPath();
+  cx.ellipse(x, y, Math.max(1, rx), Math.max(0.6, ry), 0, half ? 0 : Math.PI, half ? Math.PI : 6.2832); cx.stroke();
+}
+function bbSling(cx, c, rp, r, bp) {   /* procę rysuje się pod piłką; bp = piłka naciągnięta (albo null) */
+  var q = Math.max(12, r * 1.25), lx = rp[0] - q, rx = rp[0] + q, ay = rp[1] + q * 0.2, wood = c.dark ? "#B38A63" : "#8B5E3C";
+  cx.lineCap = "round"; cx.strokeStyle = wood; cx.lineWidth = 4;
+  cx.beginPath(); cx.moveTo(lx, ay); cx.lineTo(rp[0], ay + q * 1.5); cx.lineTo(rx, ay); cx.moveTo(rp[0], ay + q * 1.5); cx.lineTo(rp[0], ay + q * 2.5); cx.stroke();
+  cx.strokeStyle = c.acc; cx.lineWidth = 2.6; cx.beginPath(); cx.moveTo(lx, ay);
+  if (bp) cx.lineTo(bp[0], bp[1]); else cx.quadraticCurveTo(rp[0], ay + q * 0.55, rx, ay);
+  if (bp) cx.lineTo(rx, ay); cx.stroke();
+}
+function bbDots(cx, c, L) {
+  var d = bbPreview(L), i, p, rr;
+  for (i = 0; i < d.length; i++) {
+    p = bbP(d[i][0], d[i][1], d[i][2]); rr = Math.max(1.3, Math.min(3.4, p[2] * 0.06));
+    cx.fillStyle = bbRGBA(c.ink, 0.75 - 0.5 * i / d.length); cx.beginPath(); cx.arc(p[0], p[1], rr, 0, 6.2832); cx.fill();
+  }
+}
+function bbShadow(cx, c, b) {
+  var g = bbP(b.x, 0, b.z), r = BBK.R * g[2] * 1.15, a = Math.max(0.06, 0.26 - b.y * 0.04), v = bbV();
+  cx.fillStyle = "rgba(30,16,40," + a.toFixed(3) + ")"; cx.beginPath(); cx.ellipse(g[0], g[1], r, v === 0 ? 2 : r * 0.32, 0, 0, 6.2832); cx.fill();
+}
+function bbBox(cx, x, y, w, h, c) {   /* tablica */
+  cx.fillStyle = c.dark ? "#E9EDF5" : "#FFFFFF"; cx.strokeStyle = c.acc; cx.lineWidth = 1.5; cx.beginPath(); cx.rect(x, y, w, h); cx.fill(); cx.stroke();
+}
+function bbDraw() {
+  if (!mgEl) return;
+  var cx = mgEl.cx, c = bbCols(), PS = mgEl.cv.width / bb.W, v = bbV(), h = bb.hoop || (bb.hoop = bbHoopAt(bb.t, bb.lvf)), b = bb.ball, S = bbS(), rp = bbP(S.x, S.y, S.z), rr = BBK.R * rp[2];
+  var i, p, q, g, hp = bbP(h.x, h.y, h.z), s = hp[2], rx = h.r * s, bz = h.z + 0.95, sw = Math.sin(bb.t * 26) * bb.net * 4, drop = (0.7 + 0.18 * bb.net) * (v === 1 ? s : v === 2 ? 17 : 25), oy;
+  if (bb.fit || mgEl.cv.height === 792) { bbFit(); PS = mgEl.cv.width / bb.W; }
+  oy = bb.H - 396;
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, mgEl.cv.width, mgEl.cv.height); cx.setTransform(PS, 0, 0, PS, PS * bb.ox, PS * oy);
+  /* tło */
+  if (v === 1) {
+    g = cx.createLinearGradient(0, -oy, 0, 118); g.addColorStop(0, c.surf); g.addColorStop(1, c.dark ? "#2C2F37" : "#FBE3EC"); cx.fillStyle = g; cx.fillRect(-bb.ox, -oy, bb.W, 118 + oy);
+    g = cx.createLinearGradient(0, 118, 0, 396); g.addColorStop(0, c.dark ? "#33373F" : "#F6D9E5"); g.addColorStop(1, c.dark ? "#23262C" : "#EDBFD2"); cx.fillStyle = g; cx.fillRect(-bb.ox, 118, bb.W, 278);
+    cx.fillStyle = bbRGBA(c.acc, 0.1); p = bbP(-2.4, 0, 3.2); q = bbP(2.4, 0, 3.2); i = bbP(-2.4, 0, 11); g = bbP(2.4, 0, 11);
+    cx.beginPath(); cx.moveTo(p[0], p[1]); cx.lineTo(q[0], q[1]); cx.lineTo(g[0], g[1]); cx.lineTo(i[0], i[1]); cx.closePath(); cx.fill();
+    cx.strokeStyle = bbRGBA(c.ink, 0.16); cx.lineWidth = 1;
+    for (i = 3; i <= 13; i += 2) { p = bbP(-6, 0, i); q = bbP(6, 0, i); cx.beginPath(); cx.moveTo(p[0], p[1]); cx.lineTo(q[0], q[1]); cx.stroke(); }
+    for (i = -4; i <= 4; i += 4) { p = bbP(i, 0, 0.5); q = bbP(i, 0, 16); cx.beginPath(); cx.moveTo(p[0], p[1]); cx.lineTo(q[0], q[1]); cx.stroke(); }
+  } else if (v === 2) {
+    g = cx.createLinearGradient(0, -oy, 0, 396); g.addColorStop(0, c.dark ? "#2A2D34" : "#FBE3EC"); g.addColorStop(1, c.dark ? "#22252B" : "#F2CCDC"); cx.fillStyle = g; cx.fillRect(-bb.ox, -oy, bb.W, 396 + oy);
+    cx.fillStyle = bbRGBA(c.acc, 0.1); p = bbP(-2.4, 0, 2.8); q = bbP(2.4, 0, 11); cx.fillRect(p[0], q[1], q[0] - p[0], p[1] - q[1]);
+    cx.strokeStyle = bbRGBA(c.ink, 0.16); cx.lineWidth = 1;
+    for (i = 2; i <= 10; i += 2) { p = bbP(-4.8, 0, i); q = bbP(4.8, 0, i); cx.beginPath(); cx.moveTo(p[0], p[1]); cx.lineTo(q[0], q[1]); cx.stroke(); }
+    p = bbP(0, 0, 2.8); cx.beginPath(); cx.ellipse(p[0], p[1], 2.4 * 30, 2.4 * 22, 0, Math.PI, 6.2832); cx.stroke();
+    q = bbP(h.x, 0, h.z); cx.fillStyle = "rgba(30,16,40,.09)"; cx.beginPath(); cx.ellipse(q[0], q[1], rx, h.r * 22, 0, 0, 6.2832); cx.fill();
+  } else {
+    g = cx.createLinearGradient(0, -oy, 0, 372); g.addColorStop(0, c.surf); g.addColorStop(1, c.dark ? "#262930" : "#FDEBF2"); cx.fillStyle = g; cx.fillRect(-bb.ox, -oy, bb.W, 372 + oy);
+    cx.fillStyle = c.dark ? "#2A2D34" : "#F6DCE6"; cx.fillRect(-bb.ox, 372, bb.W, 24); cx.fillStyle = c.line; cx.fillRect(-bb.ox, 372, bb.W, 2);
+    cx.fillStyle = bbRGBA(c.muted, 0.7); cx.font = "600 8px system-ui, sans-serif"; cx.textAlign = "center";
+    for (i = 2; i <= 8; i += 2) { p = bbP(0, 0, i); cx.fillRect(p[0] - 0.5, 374, 1, 5); cx.fillText(i + " m", p[0], 389); }
+  }
+  if (b) bbShadow(cx, c, b);
+  /* kosz i piłka, od tyłu do przodu */
+  var bi = b && (v === 0 || b.z <= bz);   /* piłka przed tablicą */
+  if (b && !bi) bbBall(cx, bbP(b.x, b.y, b.z)[0], bbP(b.x, b.y, b.z)[1], BBK.R * bbP(b.x, b.y, b.z)[2], b.rot);
+  if (v === 0) {
+    p = bbP(0, h.y + 1.25, bz); q = bbP(0, h.y - 0.25, bz);
+    cx.fillStyle = c.dark ? "#555B67" : "#CDB0BE"; cx.fillRect(p[0], (p[1] + q[1]) / 2 - 2, 288 + bb.ox - p[0], 4);
+    bbBox(cx, p[0] - 3, p[1], 6, q[1] - p[1], c);
+  } else if (v === 1) {
+    p = bbP(h.x - 1.05, h.y + 1.25, bz); q = bbP(h.x + 1.05, h.y - 0.25, bz); bbBox(cx, p[0], p[1], q[0] - p[0], q[1] - p[1], c);
+    i = bbP(h.x - 0.42, h.y + 0.5, bz); g = bbP(h.x + 0.42, h.y - 0.02, bz); cx.strokeStyle = bbRGBA(c.acc, 0.8); cx.lineWidth = 1.2; cx.strokeRect(i[0], i[1], g[0] - i[0], g[1] - i[1]);
+    bbRim(cx, hp[0], hp[1], rx, rx * 0.3, 0);
+  } else {
+    p = bbP(h.x - 1.05, h.y + 1.25, bz); q = bbP(h.x + 1.05, h.y - 0.25, bz); bbBox(cx, p[0], p[1], q[0] - p[0], q[1] - p[1], c);
+    bbRim(cx, hp[0], hp[1], rx, h.r * 22, 0);
+  }
+  if (b && bi) { p = bbP(b.x, b.y, b.z); bbBall(cx, p[0], p[1], BBK.R * p[2], b.rot); }
+  if (v === 0) {
+    cx.strokeStyle = "#E4472B"; cx.lineWidth = 3.6; cx.lineCap = "round"; cx.beginPath(); cx.moveTo(hp[0] - rx, hp[1]); cx.lineTo(hp[0] + rx, hp[1]); cx.stroke();
+    cx.strokeStyle = bbRGBA(c.ink, 0.55); cx.lineWidth = 1; cx.beginPath();
+    for (i = 0; i <= 4; i++) { cx.moveTo(hp[0] - rx + rx * 0.5 * i, hp[1]); cx.lineTo(hp[0] - rx * 0.6 + sw + rx * 0.3 * i, hp[1] + drop); }
+    cx.moveTo(hp[0] - rx * 0.6 + sw, hp[1] + drop); cx.lineTo(hp[0] + rx * 0.6 + sw, hp[1] + drop); cx.stroke();
+  } else {
+    bbNet(cx, c, hp[0], hp[1], rx, v === 1 ? rx * 0.3 : h.r * 22, drop, sw);
+    bbRim(cx, hp[0], hp[1], rx, v === 1 ? rx * 0.3 : h.r * 22, 1);
+  }
+  /* proca, naciągnięta piłka i podgląd toru */
+  var pl = bb.pull, bp = null, L = null;
+  if (pl && !b) { bp = [rp[0] + pl.x, rp[1] + pl.y]; L = bbLaunch(pl); if (L) bbDots(cx, c, L); }
+  bbSling(cx, c, rp, rr, bp);
+  if (!b && bb.wait <= 0) {
+    q = bp || rp; p = bb.pop; g = p < 1 ? 1 + 0.18 * Math.sin(p * 3.1416) * (1 - p) * 3 : 1;
+    bbBall(cx, q[0], q[1], rr * (0.2 + 0.8 * p) * g * (bp ? 1.06 : 1), pl ? pl.x * 0.03 : 0);
+  }
+  /* iskry po koszu */
+  for (i = 0; i < bb.fx.length; i++) {
+    p = bb.fx[i]; cx.globalAlpha = Math.max(0, 1 - p.age / p.life); cx.fillStyle = p.c === 0 ? "#FFD34D" : p.c === 1 ? "#FF8A3D" : c.acc;
+    cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.2832); cx.fill();
+  }
+  cx.globalAlpha = 1;
+}
+function bbDown(e) {
+  e.preventDefault(); unlockAudio(); mg.lastIn = performance.now();
+  if (bb.ball || bb.wait > 0 || bb.down) return;
+  bb.down = true; bb.pid = e.pointerId;
+  try { $mg.setPointerCapture(e.pointerId); } catch (x) {}
+  bbMove(e);
+  if (!mg.hintT) document.getElementById("mg-hint").style.opacity = "0";
+}
+function bbMove(e) {
+  if (!bb.down || e.pointerId !== bb.pid) return;
+  var p = bbPt(e), S = bbS(), rp = bbP(S.x, S.y, S.z), px = p.x - rp[0], py = p.y - rp[1], len = Math.hypot(px, py);
+  if (len > BBK.pull) { px *= BBK.pull / len; py *= BBK.pull / len; }
+  bb.pull = { x: px, y: py };
+}
+function bbUp(e) {
+  if (!bb.down || (e && e.pointerId !== bb.pid)) return;
+  var p = bb.pull, L; bb.down = false; bb.pull = null;
+  L = p && bbLaunch(p); if (L) bbThrow(L);
+}
+/* wybór minigry (hantelek = ciężary, piłka = koszykówka) i wariantu koszykówki */
+function mgPickPaint() {
+  var i, bs = document.querySelectorAll("#mg-pick button[data-g]"), vb = document.getElementById("mg-vb");
+  for (i = 0; i < bs.length; i++) bs[i].setAttribute("aria-pressed", String(bs[i].getAttribute("data-g") === (bbOn() ? "ball" : "lift")));
+  if (vb) { vb.textContent = "ABC".charAt(bbV()); vb.setAttribute("aria-label", "Widok koszykówki: " + BBN[bbV()].toLowerCase() + ". Dotknij, żeby zmienić"); }
+  $mg.setAttribute("data-game", bbOn() ? "ball" : "lift");
+}
+function mgSetGame(g) {
+  g = g === "ball" ? "ball" : "lift"; if ((st.mgGame || "lift") === g) return;
+  st.mgGame = g; save(); mgPickPaint(); mgStart(rest.mode === "clock");
+}
+function bbSetVar(v) {
+  v = ((v % 3) + 3) % 3; st.bbv = v; save(); mgPickPaint();
+  if (bbOn()) { mgStart(rest.mode === "clock"); mgHint(BBD[v]); }
+}
+["pointerdown", "pointermove", "pointerup"].forEach(function (n) { var el = document.getElementById("mg-pick"); if (el) el.addEventListener(n, function (e) { e.stopPropagation(); }); });
+$mg.addEventListener("pointermove", function (e) { if (bbOn() && bb.down) bbMove(e); });
+
 
 /* ---------- Własne plany: formularze ---------- */
 var $sheet = document.getElementById("sheet");
@@ -3046,6 +3391,8 @@ document.addEventListener("click", function (e) {
   } else if (a === "skip") { endRest(); }
   else if (a === "rclock") { restSwitch("clock"); }
   else if (a === "rgame") { restSwitch("game"); }
+  else if (a === "mgpick") { mgSetGame(t.getAttribute("data-g")); }
+  else if (a === "mgvar") { bbSetVar(bbV() + 1); }
   else if (a === "rp") { adjustRest(15); }
   else if (a === "rm") { adjustRest(-15); }
 });
