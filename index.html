@@ -128,6 +128,10 @@ details[open] summary::after{transform:rotate(-135deg)}
 .go .gp{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 2px rgba(255,255,255,.4)}
 .go .gp svg{width:26px;height:26px;margin-left:3px}
 .go:active{transform:scale(.985);filter:brightness(.94)}
+.xago{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;margin:8px 0 2px;padding:10px 16px 10px 14px;border:2px solid var(--accent);border-radius:14px;background:var(--accent-soft);color:var(--accent);text-align:left;-webkit-tap-highlight-color:transparent}
+.xago .xp{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--accent);color:var(--accent-ink)}
+.xago .xt{min-width:0}.xago b{display:block;font:800 18px/1.15 var(--display)}.xago small{display:block;margin-top:2px;color:var(--muted);font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xago:active{transform:scale(.985)}
 .link{display:block;margin:14px auto 0;min-height:44px;padding:0 12px;border:0;background:transparent;color:var(--muted);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .finish{padding:20px 16px;text-align:center;border-radius:22px;background:var(--ok-soft);color:var(--ok);margin-top:20px}
 .finish p{margin:0 0 14px;font-weight:700;font-size:18px}
@@ -504,7 +508,7 @@ try { localStorage.removeItem("plany-treningowe-v1"); localStorage.removeItem("p
 /* Wersja aplikacji podmieniana przez build_pwa.py (skrót zawartości i data) oraz wersja schematu danych.
    ZASADA: opublikowanej aplikacji nie zerujemy i nie zmieniamy RKEY. Gdy zmienia się kształt danych, dopisz funkcję do MIGR
    (MIGR[n] przerabia dane z wersji n na n+1, na obiekcie stanu) i podbij SV. Brakujące pola uzupełniają się też w kodzie, jak dotąd. */
-var BUILD = "a3aa7057a8", BUILT = "15.12.2026";
+var BUILD = "33389377e5", BUILT = "15.12.2026";
 var SV = 1, MIGR = [];
 function parseSt(t) { try { var r = JSON.parse(t || "null"); return r && r.session ? r : null; } catch (e) { return null; } }
 /* Przy pierwszym uruchomieniu nowej wersji zapisuje kopię danych (dwie ostatnie różne), żeby błędna zmiana nie zabrała postępów. */
@@ -1704,7 +1708,7 @@ function goBtn() {
 }
 function viewHome() {
   var html = BGDECO + '<div class="hero"><div class="bar"><p class="crumb" style="margin-left:0">Twoje postępy</p></div><h1>Fitness</h1><p class="lead">Plany, serie, ciężary i postępy w jednym miejscu.</p>' + THEMEBTN + '</div>';
-  html += demoBar() + goBtn();
+  html += demoBar() + goBtn() + xaGoBtn();
   html += '<div class="sh"><h2>Twoje cele</h2><button type="button" class="ghost" style="min-height:40px" data-act="goaledit">Ustaw</button></div>' + '<p class="wk" style="margin:0 0 10px">Liczy się plan: <b>' + esc((getPlan(activeId()) || {}).name || '') + '</b>' + bmiLine() + '</p>' + viewStats();
   html += '<div class="sh"><h2>Plany treningowe</h2><button type="button" class="ghost" style="min-height:40px" data-go="lista">Wszystkie</button></div><div class="stack">' + planCards() + '</div>';
   html += '<div class="sh"><h2>Przegląd</h2></div>' + homeTiles();
@@ -2778,6 +2782,11 @@ function xaDay(d) { var k = 0; xaList().forEach(function (e) { if (e.d === d) k 
 function xaKcal(a, l, min, bw) { return Math.round(xaLv(a, l)[2] * (bw || G().bw) * min / 60); }
 function xaMin(m) { return m >= 60 ? Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min"; }
 function xaDate(d) { var x = new Date(d + "T00:00:00"), t = ymd(new Date()), y = new Date(); y.setDate(y.getDate() - 1); return d === t ? "dziś" : d === ymd(y) ? "wczoraj" : WDN[x.getDay()].toLowerCase() + ", " + x.getDate() + " " + MON[x.getMonth()]; }
+/* Pod „Ruszajmy!!!”: szybkie dodanie dodatkowej aktywności (bieganie, rower, basen…). */
+function xaGoBtn() {
+  var s = xaSum(st.week);
+  return '<button type="button" class="xago" data-act="xanew"><span class="xp" aria-hidden="true">' + ICON_PLUS.replace('width="18" height="18"', 'width="22" height="22"') + '</span><span class="xt"><b>Dodatkowa aktywność</b><small>' + (s.n ? 'w tym tygodniu: ' + xaMin(s.min) + ' · ≈ ' + fmtN(s.kcal) + ' kcal' : 'bieganie, rower, basen, sztuki walki…') + '</small></span></button>';
+}
 function xaTile() {
   var s = xaSum(st.week);
   return tileHtml("aktywnosci", "Dodatkowe aktywności", s.n ? s.act / 150 * 100 : null, s.n ? xaMin(s.min) + ' · ≈ ' + fmtN(s.kcal) + ' kcal w tym tygodniu' : 'bieganie, rower, basen, sztuki walki i więcej');
