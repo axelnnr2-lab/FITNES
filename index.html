@@ -249,6 +249,14 @@ button.maing:active{transform:scale(.99)}
 .rng i{font-style:normal;color:var(--muted)}
 .uprm{height:44px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--muted);font-size:18px;line-height:1}
 .uphint{margin:6px 0 4px;font-size:12px;color:var(--muted)}
+.uphint b{color:var(--ink)}
+.rchs{display:flex;gap:8px;margin:8px 0 2px}
+.rch{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;padding:6px 4px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);text-align:center}
+.rch b{font-weight:700;font-size:14px;line-height:1.2;white-space:nowrap}
+.rch small{font-size:11px;line-height:1.2;color:var(--muted)}
+.rch.sug small{color:var(--accent);font-weight:700}
+.rch.on{border:2px solid var(--accent);padding:5px 3px;background:var(--accent-soft)}
+.rch.on b{color:var(--accent)}
 .upwarm,.upraw{margin:0 0 14px}
 .upwarm summary,.upraw summary{min-height:44px;display:flex;align-items:center;color:var(--muted);font-weight:600;font-size:14px}
 .upraw textarea{display:block;width:100%;min-height:150px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:500 16px/1.4 var(--body)}
@@ -446,7 +454,7 @@ try { localStorage.removeItem("plany-treningowe-v1"); localStorage.removeItem("p
 /* Wersja aplikacji podmieniana przez build_pwa.py (skrót zawartości i data) oraz wersja schematu danych.
    ZASADA: opublikowanej aplikacji nie zerujemy i nie zmieniamy RKEY. Gdy zmienia się kształt danych, dopisz funkcję do MIGR
    (MIGR[n] przerabia dane z wersji n na n+1, na obiekcie stanu) i podbij SV. Brakujące pola uzupełniają się też w kodzie, jak dotąd. */
-var BUILD = "04e7334325", BUILT = "14.12.2026";
+var BUILD = "4a9299d252", BUILT = "15.12.2026";
 var SV = 1, MIGR = [];
 function parseSt(t) { try { var r = JSON.parse(t || "null"); return r && r.session ? r : null; } catch (e) { return null; } }
 /* Przy pierwszym uruchomieniu nowej wersji zapisuje kopię danych (dwie ostatnie różne), żeby błędna zmiana nie zabrała postępów. */
@@ -2038,6 +2046,61 @@ function restParse(t) {
   var nf = function (x) { return String(x).replace(".", ","); };
   return { sec: sec, label: b != null && lo !== hi ? nf(lo) + "–" + nf(hi) + (isMin ? " min" : " s") : "" };
 }
+/* Propozycja przerwy, wariant klasyczny: im mniej powtórzeń w serii i im większe ćwiczenie, tym dłuższa przerwa.
+   Podstawa: Grgic i in. 2018 (siła: powyżej 2 min u wytrenowanych, 60–120 s wystarcza początkującym), Singer i in. 2024
+   (hipertrofia: powyżej 60 s trochę lepiej niż krócej, powyżej 90 s bez dalszej różnicy), ACSM 2009. To tylko propozycja, zawsze do zmiany.
+   Drabinka od najkrótszej do najdłuższej; liczba to górna granica, którą odlicza minutnik. */
+var RLAD = [[45, "30–45 s"], [60, "45–60 s"], [90, "60–90 s"], [120, "90–120 s"], [180, "2–3 min"], [300, "3–5 min"]];
+function restIso(ex) {
+  var mt = String(ex.mt || "n").charAt(0), f = String(ex.name || "").toLowerCase();
+  if (mt === "i" || mt === "c") return true;
+  return /odwodz|przywodz|kickback|donkey|clam|abduct|adduct|wyprost\w* n[oó]g|prostowanie n[oó]g|uginanie n[oó]g|ugi[eę]cie n[oó]g|wspi[eę]|[lł]ydk|calf|szrug|shrug|leg (?:curl|extension)/.test(f);
+}
+function restSuggest(ex) {
+  if (String(ex.mt || "n").charAt(0) === "k") return { sec: 0, label: "", i: -1, why: "cardio, bez przerwy" };
+  var timed = ex.u === "s" || ex.u === "min", mn = +ex.min || 0, mx = +ex.max || mn, iso = restIso(ex), r = mn ? (mn + mx) / 2 : 10, i, why;
+  if (timed) { i = 1; why = "ćwiczenie na czas"; }
+  else {
+    i = (r <= 5 ? 5 : r <= 8 ? 4 : r <= 12 ? 3 : r <= 15 ? 2 : 1) - (iso ? 1 : 0);
+    why = (mn ? repsText({ min: mn, max: mx, u: ex.u }) : "10–12 powt.") + ", " + (iso ? "ćwiczenie izolowane" : "ćwiczenie złożone");
+  }
+  return { sec: RLAD[i][0], label: RLAD[i][1], i: i, why: why };
+}
+function restSame(a, b) { return !!a && !!b && a.sec === b.sec && (a.label || "") === (b.label || ""); }
+/* Trzy przyciski do wyboru: krócej, polecane, dłużej. cur = aktualna przerwa {sec, label}, żeby zaznaczyć wybrany. */
+function restChips(sg, act, at, cur) {
+  if (!sg || sg.i < 0) return "";
+  var s0 = Math.max(0, Math.min(RLAD.length - 3, sg.i - 1)), h = "";
+  for (var k = s0; k < s0 + 3; k++) {
+    var cap = k < sg.i ? "krócej" : k > sg.i ? "dłużej" : "polecane", on = restSame(cur, restParse(RLAD[k][1]));
+    h += '<button type="button" class="rch' + (k === sg.i ? " sug" : "") + (on ? " on" : "") + '" data-act="' + act + '"' + at + ' data-v="' + RLAD[k][1] + '"><b>' + RLAD[k][1] + '</b><small>' + cap + '</small></button>';
+  }
+  return '<div class="rchs">' + h + '</div>';
+}
+function restMark(box, txt) {
+  if (!box) return;
+  var cur = restParse(txt);
+  Array.prototype.forEach.call(box.querySelectorAll(".rch"), function (b) { b.classList.toggle("on", restSame(cur, restParse(b.getAttribute("data-v")))); });
+}
+function restSugBox(ex, cur) {
+  var sg = restSuggest(ex);
+  if (sg.i < 0) return "";
+  return '<p class="hint" style="margin:10px 0 0;text-align:left">Propozycja: <b>' + sg.label + '</b> (' + esc(sg.why) + '). Wybierz albo wpisz własną.</p>' + restChips(sg, "restpick", ' data-f="f-rest"', cur);
+}
+/* Formularz ćwiczenia: odświeża propozycję po zmianie nazwy, powtórzeń, jednostki albo typu. Dopóki nie ruszysz pola przerwy (data-auto), pole idzie za propozycją. */
+function restSugRefresh() {
+  var box = document.getElementById("restsug"), rf = document.getElementById("f-rest");
+  if (!box || !rf) return;
+  var ex = { name: val("f-name"), min: parseInt(val("f-min"), 10) || 0, max: parseInt(val("f-max"), 10) || 0, u: val("f-u") || "r", mt: val("f-mt") || "n" }, sg = restSuggest(ex);
+  if (rf.getAttribute("data-auto") && sg.i >= 0) rf.value = sg.label;
+  box.innerHTML = restSugBox(ex, restParse(rf.value));
+}
+document.addEventListener("input", function (e) {
+  var id = e.target && e.target.id;
+  if (id === "f-rest") { e.target.removeAttribute("data-auto"); restMark(document.getElementById("restsug"), e.target.value); }
+  else if (id === "f-name" || id === "f-min" || id === "f-max") restSugRefresh();
+});
+document.addEventListener("change", function (e) { if (e.target && e.target.id === "f-u") restSugRefresh(); });
 function showErr(m) { var e = document.getElementById("err"); if (e) e.textContent = m; }
 function fld(id, label, v, ph) { return '<label class="fld"><span>' + label + '</span><input id="' + id + '" type="text" value="' + esc(v) + '" placeholder="' + esc(ph || "") + '" autocomplete="off"></label>'; }
 function area(id, label, v, ph) { return '<label class="fld"><span>' + label + '</span><textarea id="' + id + '" placeholder="' + esc(ph || "") + '">' + esc(v) + '</textarea></label>'; }
@@ -2060,20 +2123,21 @@ function dayForm(p, d) {
     '<p class="err" id="err"></p><button type="button" class="primary" data-act="daysave"' + ids + '>' + (d ? "Zapisz" : "Dodaj dzień") + '</button>' +
     (d ? '<button type="button" class="link warn" data-act="daydel"' + ids + '>Usuń dzień</button>' : '') + '<button type="button" class="link" data-act="sheetclose">Anuluj</button>';
 }
-function restFld(ex) {
+function restFld(ex, auto) {
   var at = ' data-act="restnum" data-f="f-rest"';
-  return '<div class="fld"><span>Przerwa po serii</span><div class="stp"><button type="button"' + at + ' data-d="-15" aria-label="Mniej">−</button><input id="f-rest" type="text" inputmode="text" autocomplete="off" value="' + esc(restText(ex)) + '" placeholder="np. 90 s albo 3–5 min"><button type="button"' + at + ' data-d="15" aria-label="Więcej">+</button></div><p class="hint" style="margin:6px 0 0;text-align:left">Wpisz sekundy albo minuty, także zakres, np. 90 s, 3 min, 3–5 min. Przy zakresie minutnik odlicza górną granicę.</p></div>';
+  return '<div class="fld"><span>Przerwa po serii</span><div class="stp"><button type="button"' + at + ' data-d="-15" aria-label="Mniej">−</button><input id="f-rest" type="text" inputmode="text" autocomplete="off" value="' + esc(restText(ex)) + '"' + (auto ? ' data-auto="1"' : '') + ' placeholder="np. 90 s albo 3–5 min"><button type="button"' + at + ' data-d="15" aria-label="Więcej">+</button></div><p class="hint" style="margin:6px 0 0;text-align:left">Wpisz sekundy albo minuty, także zakres, np. 90 s, 3 min, 3–5 min. Przy zakresie minutnik odlicza górną granicę.</p><div id="restsug">' + restSugBox(ex, { sec: ex.rest, label: ex.restLabel || "" }) + '</div></div>';
 }
 function exForm(c, i) {
   var fo = focusOf(c.p, c.d), fd = FOCI[fo];
   var ex = i != null ? c.d.ex[i] : { name: "", mt: fo === "c" ? "k2" : "n", sets: fd.sets || 3, min: fd.min || 10, max: fd.max || 12, u: fd.u || "r", rest: fd.rest != null ? fd.rest : 90, note: "" };
   var at = ' data-k="' + c.k + '"' + (i != null ? ' data-i="' + i + '"' : '');
+  if (i == null) { var sg0 = restSuggest(ex); if (sg0.i >= 0) { ex.rest = sg0.sec; ex.restLabel = sg0.label; } }
   return '<h1>' + (i != null ? 'Edytuj ćwiczenie' : 'Nowe ćwiczenie') + '</h1>' + (fo !== "o" ? '<p class="hint" style="text-align:left;margin:-8px 0 14px">Dzień „' + fd.name + '”: ' + fd.short + '.</p>' : '') + fld("f-name", "Nazwa ćwiczenia", ex.name, "np. Hip thrust") +
     numFld("f-sets", "Liczba serii", ex.sets, 1, 12, 1) +
     '<div class="two">' + numFld("f-min", "Powtórzenia od", ex.min, 1, 99, 1) + numFld("f-max", "do", ex.max, 1, 99, 1) + '</div>' +
     '<label class="fld"><span>Jednostka</span><select id="f-u">' + UNITS.map(function (u) { return '<option value="' + u[0] + '"' + (u[0] === ex.u ? ' selected' : '') + '>' + u[1] + '</option>'; }).join("") + '</select></label>' +
     mtField(ex.mt, fo === "c") +
-    restFld(ex) + area("f-note", "Uwagi, opcjonalnie", ex.note || "", "np. pauza 1 s na górze") +
+    restFld(ex, i == null) + area("f-note", "Uwagi, opcjonalnie", ex.note || "", "np. pauza 1 s na górze") +
     '<p class="err" id="err"></p><button type="button" class="primary" data-act="exsave"' + at + '>' + (i != null ? "Zapisz" : "Dodaj ćwiczenie") + '</button>' +
     (i != null ? '<button type="button" class="link warn" data-act="exdel"' + at + '>Usuń ćwiczenie</button>' : '') + '<button type="button" class="link" data-act="sheetclose">Anuluj</button>';
 }
@@ -2085,12 +2149,19 @@ function formAct(a, t) {
   if (a === "restnum") {
     var rl = document.getElementById(t.getAttribute("data-f")), rp = restParse(rl.value);
     rl.value = Math.max(0, Math.min(600, (rp ? rp.sec : 0) + parseInt(t.getAttribute("data-d"), 10))) + " s";
+    rl.removeAttribute("data-auto"); restMark(document.getElementById("restsug"), rl.value);
+    return true;
+  }
+  if (a === "restpick") {
+    var rf2 = document.getElementById(t.getAttribute("data-f"));
+    rf2.value = t.getAttribute("data-v"); rf2.removeAttribute("data-auto"); restMark(t.parentNode, rf2.value);
     return true;
   }
   if (a === "num") {
     var el = document.getElementById(t.getAttribute("data-f")), v = parseInt(el.value, 10);
     if (isNaN(v)) v = 0;
     el.value = Math.max(parseInt(t.getAttribute("data-min"), 10), Math.min(parseInt(t.getAttribute("data-max"), 10), v + parseInt(t.getAttribute("data-d"), 10)));
+    if (/^f-(min|max)$/.test(t.getAttribute("data-f"))) restSugRefresh();
     return true;
   }
   if (a === "plandel" || a === "daydel" || a === "exdel" || a === "maindel") { t.setAttribute("data-act", a + "2"); t.textContent = "Kliknij jeszcze raz, żeby usunąć"; return true; }
@@ -2220,7 +2291,7 @@ function formAct(a, t) {
   if (a === "mtpick") {
     document.getElementById("f-mt").value = t.getAttribute("data-v");
     Array.prototype.forEach.call($sheet.querySelectorAll('[data-act=mtpick]'), function (x) { x.classList.toggle("on", x === t); });
-    mtInfo(); return true;
+    mtInfo(); restSugRefresh(); return true;
   }
   if (a === "sexpick") {
     document.getElementById("f-sex").value = t.getAttribute("data-v");
@@ -2404,7 +2475,7 @@ function upWarmDetail(r) {
   return rg + (un || " powt.");
 }
 function upMake(name, r) {
-  var mt = upMt(name), card = mt.charAt(0) === "k", e = { name: upCap(name).slice(0, 60), mt: mt, sets: 0, min: 0, max: 0, u: r.u, rest: r.rest || null, restLabel: r.restLabel || "", rdef: false, note: "", def: false };
+  var mt = upMt(name), card = mt.charAt(0) === "k", e = { name: upCap(name).slice(0, 60), mt: mt, sets: 0, min: 0, max: 0, u: r.u, rest: r.rest || null, restLabel: r.restLabel || "", rdef: false, rsh: false, note: "", def: false };
   if (r.min) { e.sets = r.sets || (r.u === "min" ? 1 : 3); e.min = r.min; e.max = r.max || r.min; }
   else if (card) { e.def = true; e.sets = r.sets || 1; e.u = "min"; e.min = 20; e.max = 30; }
   else if (/plank|deska|hollow|wall ?sit|l-?sit/.test(upFold(name))) { e.def = true; e.sets = r.sets || 3; e.u = "s"; e.min = 30; e.max = 45; }
@@ -2492,8 +2563,8 @@ function upParse(text) {
   plan.days.forEach(function (d, k) {
     if (!d.label) d.label = "Dzień " + (k + 1);
     d.focus = upFocus(d);
-    var fd = FOCI[d.focus];
-    d.ex.forEach(function (e) { if (e.rest == null) { e.rest = e.mt.charAt(0) === "k" ? 0 : (fd && fd.rest != null ? fd.rest : 90); e.rdef = e.mt.charAt(0) !== "k"; } });
+    /* Brak przerwy w planie: proponuję ją z liczby powtórzeń i rodzaju ćwiczenia (restSuggest). Do wyboru i zmiany w podglądzie. */
+    d.ex.forEach(function (e) { if (e.rest == null) { var sg = restSuggest(e); e.rest = sg.sec; e.restLabel = sg.label; e.rdef = e.rsh = sg.i >= 0; } });
   });
   return plan;
 }
@@ -2658,6 +2729,23 @@ function upUnitLab(u) { return u === "s" ? "sekundy" : u === "min" ? "minuty" : 
 function upShow(plan, raw, warn) {
   UP = { plan: plan, raw: raw || "", warn: warn || "" }; upDraw();
 }
+/* Propozycja przerwy pod ćwiczeniem: tekst i trzy przyciski (krócej, polecane, dłużej). Widać ją, gdy przerwy nie było w planie. */
+function upRestBlock(e, di, ei) {
+  if (!e.rsh) return "";
+  var sg = restSuggest(e);
+  if (sg.i < 0) return "";
+  return '<p class="uphint">' + (e.rdef ? 'Nie znalazłem przerwy w planie. Proponuję ' : 'Propozycja: ') + '<b>' + esc(sg.label) + '</b> (' + esc(sg.why) + '). Wybierz albo wpisz własną.</p>' +
+    restChips(sg, "uprest", ' data-d="' + di + '" data-e="' + ei + '"', { sec: e.rest, label: e.restLabel || "" });
+}
+/* Po zmianie powtórzeń lub nazwy przerwa idzie za propozycją, dopóki jej nie ruszysz. byRest: zmieniono samo pole przerwy albo kliknięto przycisk. */
+function upRestSync(row, byRest) {
+  if (!UP || !row) return;
+  upCollect();
+  var day = row.closest(".upday"), di = +day.getAttribute("data-d"), ei = +row.getAttribute("data-e"), d = UP.plan.days[di], x = d && d.ex[ei];
+  if (!x || !x.rsh) return;
+  if (x.rdef && !byRest) { var sg = restSuggest(x); x.rest = sg.sec; x.restLabel = sg.label; row.querySelector(".up-r").value = restText(x); }
+  var box = row.querySelector(".uprest"); if (box) box.innerHTML = upRestBlock(x, di, ei);
+}
 function upDraw() {
   var pl = UP.plan, nd = pl.days.length, ne = 0, h = '<div data-nofocus hidden></div><h1>Sprawdź plan</h1>';
   pl.days.forEach(function (d) { ne += d.ex.length; });
@@ -2673,7 +2761,7 @@ function upDraw() {
         '<div class="upnum"><label><span class="k">serie</span><input class="up-s" type="text" inputmode="numeric" value="' + e.sets + '"></label>' +
         '<label><span class="k">' + upUnitLab(e.u) + '</span><span class="rng"><input class="up-a" type="text" inputmode="numeric" value="' + e.min + '"><i>–</i><input class="up-b" type="text" inputmode="numeric" value="' + e.max + '"></span></label>' +
         '<label><span class="k">przerwa</span><input class="up-r" type="text" inputmode="text" autocomplete="off" value="' + esc(e.restLabel || e.rest + " s") + '"></label></div>' +
-        (e.rdef ? '<p class="uphint">Nie znalazłem przerwy w planie, wpisałem ' + esc(e.rest + " s") + '. Popraw, np. 3–5 min.</p>' : '') + (e.def ? '<p class="uphint">Nie znalazłem serii i powtórzeń, wpisałem typowe.</p>' : '') + (e.note ? '<p class="uphint">' + esc(e.note) + '</p>' : '') + '</div>';
+        '<div class="uprest">' + upRestBlock(e, di, ei) + '</div>' + (e.def ? '<p class="uphint">Nie znalazłem serii i powtórzeń, wpisałem typowe.</p>' : '') + (e.note ? '<p class="uphint">' + esc(e.note) + '</p>' : '') + '</div>';
     });
     if (d.warmup.length) h += '<details class="upwarm"><summary>Rozgrzewka (' + d.warmup.length + ')</summary>' + d.warmup.map(function (w) { return '<div class="wrow"><span>' + esc(w[0]) + '</span><span>' + esc(w[1]) + '</span></div>'; }).join("") + '</details>';
     h += '</div>';
@@ -2728,8 +2816,14 @@ function upAct(a, t) {
   if (a === "uprmday") { upCollect(); UP.plan.days.splice(+t.getAttribute("data-d"), 1); upDraw(); return true; }
   if (a === "upreparse") { upCollect(); UP.warn = ""; UP.plan = upParse(UP.raw); upDraw(); return true; }
   if (a === "upsave") { upSave(); return true; }
+  if (a === "uprest") { var rw = t.closest(".uprow"); rw.querySelector(".up-r").value = t.getAttribute("data-v"); upRestSync(rw, true); return true; }
   return false;
 }
+document.addEventListener("input", function (e) {
+  var el = e.target;
+  if (!UP || !el || !el.matches || !el.matches(".up-a,.up-b,.up-n,.up-r")) return;
+  upRestSync(el.closest(".uprow"), el.matches(".up-r"));
+});
 document.addEventListener("change", function (e) {
   if (e.target && e.target.id === "up-file") { var fl = e.target.files; upStart(fl); }
 });
